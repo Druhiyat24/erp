@@ -1216,6 +1216,8 @@ $no = 1;
 					$no_urt = 1;
 					$no_urt_fix = 1;
 					$cri_prev = '';
+		// export excel: nomor aju & nomor pabean ditulis sebagai teks, supaya 0 di depan tidak hilang (mis. 035976 tetap 6 digit)
+		$fmt_teks = ($toexcel=="Y") ? " style=\"mso-number-format:'\\@'\"" : "";
 		while($data = mysql_fetch_array($sql))		
 		{	
 
@@ -1298,9 +1300,9 @@ else
 					<td>$jenis_dok</td>
 					<td>$matclass</td>";
 					if ($rpt=="inrekap" or $rpt=="outrekap")
-					{ echo "<td align='left'>$nomor_aju</td>"; }
+					{ echo "<td align='left'$fmt_teks>$nomor_aju</td>"; }
 					echo "
-					<td>$no_dok</td>
+					<td$fmt_teks>$no_dok</td>
 					<td>$tgl_dok</td>
 					";
 				
