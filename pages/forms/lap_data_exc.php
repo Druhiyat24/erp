@@ -373,7 +373,7 @@ header("Cache-Control: max-age=0");
              from 
             (
             select bd.id_rak_loc, id_item, id_jo,unit,sum(roll_qty) qty_awal, '0' qty_in_awal, '0' qty_out_awal from bpb_det bd
-            where bpbdate = '2023-02-01' and bpbno = 'saldoawal'
+            where bpbdate = '2023-02-01' and bpbno = 'saldoawal' and tgl_mut is null
             group by id_rak_loc, id_item, id_jo, unit
             union all         
             select bd.id_rak_loc, id_item, id_jo,unit,'0' qty_awal, sum(roll_qty) qty_in_awal, '0' qty_out_awal 
