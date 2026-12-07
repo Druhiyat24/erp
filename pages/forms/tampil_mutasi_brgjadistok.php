@@ -45,6 +45,9 @@ else
 	$pert = date('d F Y', strtotime($tglt));
 
 }
+// Tanggal dipakai langsung di query, jadi dipastikan formatnya Y-m-d
+$tglf = date('Y-m-d', strtotime($tglf));
+$tglt = date('Y-m-d', strtotime($tglt));
 
    // if (isset($_POST['txtparitem'])) { $f_class=" and matclass='".$_POST['txtparitem']."'"; } else { $f_class=""; }
 
@@ -97,16 +100,22 @@ insert_log($sql,$user);
 	if ($toexcel!="Y" AND $rpt!="hasil" AND $rpt!="hasilsl" AND $rpt!="hasilwip" AND $rpt!="hasilmes" AND $rpt!="hasilfg")
 
 	{	
-			echo "<a class='btn btn-info btn-sm' href='?mod=view_mut_brgjadistok&parfrom=$tglf&parto=$tglt&parfromv=$perf&partov=$pert&rptid=$rpt&dest=xls'>Save To Excel</a>";	
+			// .xlsx lewat export_mutasi_brgjadistok_xlsx.php; .xls lama terpotong di 65.536 baris
+			echo "<a class='btn btn-info btn-sm' href='export_mutasi_brgjadistok_xlsx.php?from=$tglf&to=$tglt'>Save To Excel</a>";
 			echo "<br>";
 	}
 	
-	if ($rpt=="hasil" OR $rpt=="hasilsl" OR $rpt=="hasilwip" OR $rpt=="hasilmes" OR $rpt=="hasilfg")
+	if ($toexcel!="Y")
+	{	// Layar: DataTable server-side, data diambil per halaman lewat ajax_mutasi_brgjadistok.php
+		echo $tglf." - ".$tglt;
+		echo "<table id='tbl_mut_brgjadistok' width='100%' border='1' style='font-size:12px;' class='table table-bordered table-striped'>";
+	}
+	elseif ($rpt=="hasil" OR $rpt=="hasilsl" OR $rpt=="hasilwip" OR $rpt=="hasilmes" OR $rpt=="hasilfg")
 	{	echo "<table id='examplefix3' class='table table-bordered table-striped' style='font-size:11px;'>"; }
 	else
 	{	echo "<table id='examplefix3' width='100%' border='1' style='font-size:12px;' class='table table-bordered table-striped'>"; }
-    // persiapkan curl  
 
+	include_once __DIR__."/mutasi_brgjadistok_sql.php";
 	?>
 	<thead>
 	<tr>
@@ -129,30 +138,54 @@ insert_log($sql,$user);
 		?>
 	</tr>
 	</thead>
+<?php if ($toexcel!="Y") { ?>
+</table>
+<script>
+// jQuery & DataTables baru dimuat di akhir index.php, jadi tabel dibuat setelah halaman selesai dimuat
+document.addEventListener('DOMContentLoaded', function () {
+	$('#tbl_mut_brgjadistok').DataTable({
+		processing: true,
+		serverSide: true,
+		ordering: false,
+		pageLength: 10,
+		lengthMenu: [10, 25, 50, 100],
+		searchDelay: 800,
+		ajax: {
+			url: 'ajax_mutasi_brgjadistok.php',
+			type: 'POST',
+			data: { tglfrom: '<?php echo $tglf; ?>', tglto: '<?php echo $tglt; ?>' }
+		},
+		columns: [
+			{ data: 'no' },
+			{ data: 'ws' },
+			{ data: 'styleno' },
+			{ data: 'id_so_det' },
+			{ data: 'product_group' },
+			{ data: 'product_item' },
+			{ data: 'color' },
+			{ data: 'size' },
+			{ data: 'grade' },
+			{ data: 'lokasi' },
+			{ data: 'no_carton' },
+			{ data: 'qty_awal' },
+			{ data: 'qty_in' },
+			{ data: 'qty_out' },
+			{ data: 'saldo_akhir' }
+		],
+		columnDefs: [{ targets: '_all', defaultContent: '' }]
+	});
+});
+</script>
+<?php } else { ?>
   <tbody>
     <?php
-    $ch = curl_init(); 
-    $params = http_build_query(["tgl_awal" => $tglf, "tgl_akhir" => $tglt]);
-
-    // set url 
-    curl_setopt($ch, CURLOPT_URL, "http://10.10.5.62:8123/api/laporan-fg-stock/show_fg_stok_mutasi?".$params);
-
-    // return the transfer as a string 
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1); 
-	curl_setopt( $ch, CURLOPT_CUSTOMREQUEST, 'GET' );
-
-    // $output contains the output string 
-    $output = curl_exec($ch); 
-
-    // tutup curl 
-    curl_close($ch);  
-
-	$data = json_decode($output, true);
-	$id = $data['data'];
+	// Save To Excel: semua baris sekaligus, query & urutan sama dengan tabel di layar
+	$rs_mut = mysql_query("select * from (".sql_mutasi_brgjadistok($tglf, $tglt).") a ".order_mutasi_brgjadistok());
+	if (!$rs_mut) { echo "<tr><td colspan='15'>Gagal mengambil data mutasi: ".mysql_error()."</td></tr>"; }
     $no = 1;
 
-    echo $data['tanggal'];
-foreach ($id as $x) 
+    echo $tglf." - ".$tglt;
+while ($rs_mut AND $x = mysql_fetch_assoc($rs_mut))
 { ?>
     <tr>
       <td><?php echo $no;?></td>
@@ -166,15 +199,16 @@ foreach ($id as $x)
       <td><?php  echo($x['grade']);?></td>
       <td><?php  echo($x['lokasi']);?></td>
       <td><?php  echo($x['no_carton']);?></td>
-      <td><?php  echo($x['qty_awal']);?></td>
-      <td><?php  echo($x['qty_in']);?></td>
-      <td><?php  echo($x['qty_out']);?></td>
-      <td><?php  echo($x['saldo_akhir']);?></td>
+      <td><?php  echo round($x['qty_awal'], 2);?></td>
+      <td><?php  echo round($x['qty_in'], 2);?></td>
+      <td><?php  echo round($x['qty_out'], 2);?></td>
+      <td><?php  echo round($x['saldo_akhir'], 2);?></td>
     </tr>
-    <?php 
+    <?php
  $no++;
  } ?>
   </tbody>
 </table>
+<?php } ?>
 </body>
 </html>

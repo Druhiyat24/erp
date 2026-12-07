@@ -59,9 +59,14 @@ echo "</div>";
 ?>
 
 <script>
+	// Excel .xlsx dari Signalbit sendiri (export_mutasi_brgjadistok_xlsx.php), query sama dengan tabel di layar dan
+	// laporan Mutasi Detail NDS. Bukan .xls lagi karena .xls berhenti di 65.536 baris sehingga isinya terpotong.
 	function exportExcelMutBarangJadiStok(event) {
     event.preventDefault();
+    if (!validasi()) { return; }
 
-    window.location.href = `http://10.10.5.62:8123/api/laporan-fg-stock/export_excel_mutasi_fg_stok_sb?from=`+$("#datepickerfg_stok").val()+`&to=`+$("#datepicker2").val()+``;
+    var from = encodeURIComponent($("#datepickerfg_stok").val());
+    var to = encodeURIComponent($("#datepicker2").val());
+    window.location.href = 'export_mutasi_brgjadistok_xlsx.php?from=' + from + '&to=' + to;
 	}
 </script>
