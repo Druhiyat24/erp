@@ -28,10 +28,27 @@ foreach ($chkh_arr as $key => $value)
 				exit;
 			}
 			else
-			{	$sql = "update bom_jo_item set cancel='Y' where id_jo='$id_so' 
-					and id='$id_jo_det'";
-				insert_log($sql,$user);
-				$_SESSION['msg'] = 'Data Berhasil Dicancel';
+			{	
+				// Check Marker
+				$checkMarker = checkMarkerPanel($id_jo_det);
+
+				if ($checkMarker) {
+					if (isset($checkMarker['error'])) {
+						$_SESSION['msg'] = 'XData tidak dapat dicancel. Gagal mengecek data marker, silakan coba lagi';
+					} else {
+						$createdAt = date('d-m-Y H:i', strtotime($checkMarker['created_at']));
+						$_SESSION['msg'] = 'XData tidak dapat dicancel. Sudah ada marker pada ' . $createdAt;
+					}
+					echo "<script>window.location.href='../marketting/?mod=$mod&id=$id_so';</script>";
+					exit;
+				} else {
+					$safeIdSo    = mysql_real_escape_string($id_so);
+					$safeIdJoDet = mysql_real_escape_string($id_jo_det);
+
+					$sql = "UPDATE bom_jo_item SET cancel='Y' WHERE id_jo='$safeIdSo' AND id='$safeIdJoDet'";
+					insert_log($sql, $user);
+					$_SESSION['msg'] = 'Data Berhasil Dicancel';
+				}
 			}	
 		}
 	}

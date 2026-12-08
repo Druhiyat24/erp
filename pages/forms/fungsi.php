@@ -1775,4 +1775,62 @@ function get_nik($based,$thnmsk)
 	$hasil = trim(substr($based,0,3).".".sprintf("%'.06d\n", $hasil));
 	return $hasil;
 };
+
+function checkMarkerPanel($id) {
+    $safeId = mysql_real_escape_string($id);
+
+    $bomJoSql = "
+        SELECT a.*, mp.nama_panel AS panel FROM
+        (
+            SELECT k.id, ac.id AS id_cost, ac.kpno, sd.color, k.id_panel 
+            FROM bom_jo_item k
+            INNER JOIN so_det sd ON k.id_so_det = sd.id
+            INNER JOIN so ON sd.id_so = so.id
+            INNER JOIN act_costing ac ON so.id_cost = ac.id
+            WHERE k.id = '$safeId'
+        ) a
+        INNER JOIN masterpanel mp ON a.id_panel = mp.id
+        LIMIT 1
+    ";
+
+    $bomJoQuery = mysql_query($bomJoSql);
+
+    // Query gagal -> jangan izinkan cancel
+    if (!$bomJoQuery) {
+        return array('error' => true);
+    }
+
+    if (mysql_num_rows($bomJoQuery) > 0) {
+        $bomJoData = mysql_fetch_assoc($bomJoQuery);
+
+        $idCost = mysql_real_escape_string($bomJoData['id_cost']);
+        $color  = mysql_real_escape_string($bomJoData['color']);
+        $panel  = mysql_real_escape_string($bomJoData['panel']);
+
+        // Select id and created_at so $checkMarker['created_at'] works
+        $markerSql = "
+            SELECT id, created_at FROM laravel_nds.marker_input 
+            WHERE act_costing_id = '$idCost' 
+              AND color = '$color' 
+              AND panel = '$panel'
+              AND (cancel IS NULL OR cancel = 'N')
+            ORDER BY created_at ASC
+            LIMIT 1
+        ";
+        $markerQuery = mysql_query($markerSql);
+
+        // Query gagal (mis. tidak ada akses ke laravel_nds) -> jangan izinkan cancel
+        if (!$markerQuery) {
+            return array('error' => true);
+        }
+
+        if (mysql_num_rows($markerQuery) > 0) {
+            // Returns associative array (truthy in PHP)
+            return mysql_fetch_assoc($markerQuery);
+        }
+    }
+
+    // No marker found -> allow cancel
+    return false;
+}
 ?>
