@@ -18,8 +18,11 @@ if(isset($_POST['submit'])) //KLIK SUBMIT
 if(isset($_POST['submitexc'])) //KLIK SUBMIT
 { $fromexc=date('d M Y',strtotime($_POST['txtfrom']));
   $toexc=date('d M Y',strtotime($_POST['txtto']));
+  // .xlsx asli (export_mutasi_sparepart_xlsx.php): angka tersimpan sebagai angka, jadi aman di PC dengan
+  // region desimal koma maupun titik. Dulu .xls (tabel HTML) yang angkanya dibaca Excel sesuai region.
+  $urlexc = 'export_mutasi_sparepart_xlsx.php?from='.urlencode($fromexc).'&to='.urlencode($toexc);
   echo "<script>
-  window.open ('index.php?mod=7778_exc&from=$fromexc&to=$toexc&mode=exc&dest=xls', '_blank');
+  window.location.href = '$urlexc';
     </script>";
      // window.location.href='index.php?mod=777&from=$from&to=$to&jenis_trans=$jenis_trans&mode=exc&dest=xls';   
 }
@@ -106,7 +109,8 @@ echo "</script>";
       </thead>
       <tbody>
         <?php
-        # QUERY TABLE
+        # QUERY TABLE (sama dengan Export excel, lihat mutasi_sparepart_sql.php)
+        include_once __DIR__ . "/mutasi_sparepart_sql.php";
         $fromcri=date('Y-m-d',strtotime($from));
         $tocri=date('Y-m-d',strtotime($to));
 
@@ -118,62 +122,7 @@ echo "</script>";
 
         else
         {            
-         $sql="
-SELECT 
-id_item,
-goods_code kode_brg,
-itemdesc nama_brg,
-sum(qty_sa)  saldo_awal,
-sum(qty_in) qtyrcv,
-sum(qty_out) qtyout,
-sum(qty_sa) + sum(qty_in) - sum(qty_out) qty_akhir,
-unit 
-FROM (
-select 
-id_item,
-goods_code,
-itemdesc,
-sum(qty_sa) + sum(qty_in) - sum(qty_out) qty_sa,
-'0' qty_in,
-'0' qty_out,
-unit 
-from 
-(
-select id_item, kd_barang goods_code, mi.itemdesc, qty qty_sa, '0' qty_in, '0' qty_out, unit   from saldoawal_gd a
-inner join masteritem mi on a.kd_barang = mi.goods_code
-inner join mapping_category mc on mi.n_code_category = mc.n_id
-where periode = '2022-01-01' and mc.description = 'PERSEDIAAN SPAREPARTS - FACTORY SUPPLIES' and non_aktif = 'N'
-union 
-select mi.id_item, mi.goods_code, mi.itemdesc, '0' qty_sa,sum(bpb.qty) qty_in,'0' qty_out, bpb.unit from bpb 
-inner join masteritem mi on bpb.id_item = mi.id_item
-inner join mapping_category mc on mi.n_code_category = mc.n_id
-where bpbdate >= '2022-01-01' and bpbdate < '$fromcri' and mi.mattype = 'N' and mc.description = 'PERSEDIAAN SPAREPARTS - FACTORY SUPPLIES' and non_aktif = 'N' and bpb.bpbno like 'N%'
-group by mi.id_item, bpb.unit 
-union 
-select mi.id_item, mi.goods_code, mi.itemdesc, '0' qty_sa,'0' qty_in,sum(bppb.qty) qty_out, bppb.unit from bppb 
-inner join masteritem mi on bppb.id_item = mi.id_item
-inner join mapping_category mc on mi.n_code_category = mc.n_id
-where bppbdate >= '2022-01-01' and bppbdate < '$fromcri' and mi.mattype = 'N' and mc.description = 'PERSEDIAAN SPAREPARTS - FACTORY SUPPLIES' and non_aktif = 'N' and bppb.bppbno like 'SJ-N%'
-group by mi.id_item, bppb.unit
-) trx
-group by id_item, unit
-UNION
-select mi.id_item, mi.goods_code, mi.itemdesc, '0' qty_sa,sum(bpb.qty) qty_in,'0' qty_out, bpb.unit from bpb 
-inner join masteritem mi on bpb.id_item = mi.id_item
-inner join mapping_category mc on mi.n_code_category = mc.n_id
-where bpbdate >= '$fromcri' and bpbdate <= '$tocri' and mi.mattype = 'N' and mc.description = 'PERSEDIAAN SPAREPARTS - FACTORY SUPPLIES' and non_aktif = 'N' and bpb.bpbno like 'N%'
-group by mi.id_item, bpb.unit 
-UNION
-select mi.id_item, mi.goods_code, mi.itemdesc, '0' qty_sa,'0' qty_in,sum(bppb.qty) qty_out, bppb.unit from bppb 
-inner join masteritem mi on bppb.id_item = mi.id_item
-inner join mapping_category mc on mi.n_code_category = mc.n_id
-where bppbdate >= '$fromcri' and bppbdate <= '$tocri' and mi.mattype = 'N' and mc.description = 'PERSEDIAAN SPAREPARTS - FACTORY SUPPLIES' and non_aktif = 'N' and bppb.bppbno like 'SJ-N%'
-group by mi.id_item, bppb.unit
-) mutasi
-group by id_item, unit
-having sum(qty_sa) != '0' or sum(qty_in) != '0' or sum(qty_out) != '0' or sum(qty_sa) + sum(qty_in) - sum(qty_out) != '0'
-order by kode_brg asc
-";
+         $sql = sql_mutasi_sparepart($fromcri, $tocri);
  }
 
 
@@ -211,10 +160,10 @@ order by kode_brg asc
         echo "<td>$data[id_item]</td>";
         echo "<td>$data[kode_brg]</td>";
         echo "<td>$data[nama_brg]</td>";
-        echo "<td>$data[saldo_awal]</td>";
-        echo "<td>$data[qtyrcv]</td>";
-        echo "<td>$data[qtyout]</td>";
-        echo "<td>$data[qty_akhir]</td>";
+        echo "<td>".angka_mutasi_sparepart($data['saldo_awal'])."</td>";
+        echo "<td>".angka_mutasi_sparepart($data['qtyrcv'])."</td>";
+        echo "<td>".angka_mutasi_sparepart($data['qtyout'])."</td>";
+        echo "<td>".angka_mutasi_sparepart($data['qty_akhir'])."</td>";
         echo "<td>$data[unit]</td>";
         echo "</tr>";    
         $no++; // menambah nilai nomor urut
