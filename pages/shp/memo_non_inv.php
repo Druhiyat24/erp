@@ -702,8 +702,8 @@ if ($mod == "memo_list_non_inv") {
 
               <div class='col-md-6'>
                 <div class='form-group'>
-                  <label>Item :</label>
-                  <select class="form-control select2" name="id_item" id="id_item" data-dropup-auto="false" data-live-search="true" >   
+                  <label>Item * :</label>
+                  <select class="form-control select2" name="id_item" id="id_item" data-dropup-auto="false" data-live-search="true" required>   
                     <option disabled selected value> -- Pilih -- </option>                                      
                     <?php
                     $data2 ='';

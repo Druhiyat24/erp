@@ -120,7 +120,11 @@ $logo_company = $rscomp["logo_company"];
             <th>Total</th>
             <th>Tgl Input</th>
             <?php 
-            $query_all = mysql_query("select id_h,nm_memo,b.id_sub_ctg id_mapping from (select a.id_h,nm_memo,id_sub_ctg,nm_sub_ctg from memo_h a inner join memo_det b on b.id_h = a.id_h where a.status = 'Draft' and b.cancel = 'N' GROUP BY id_sub_ctg,nm_memo ORDER BY nm_memo asc) a left join (select id_sub_ctg,nm_sub_ctg from memo_mapping_v2 GROUP BY id_sub_ctg) b on b.id_sub_ctg = a.id_sub_ctg where b.id_sub_ctg is null");
+            // memo DRAFT yang masih punya baris tanpa mapping COA tidak bisa di-approve
+            // (aturan mapping per tahun tgl memo, item, profit center: memo_mapping_fungsi.php)
+            include_once __DIR__ . "/memo_mapping_fungsi.php";
+            $thn_mapping = daftar_tahun_mapping_memo();
+            $query_all = mysql_query("select a.id_h from memo_h a where a.status = 'DRAFT' and " . sql_jml_det_tanpa_mapping_memo('a', $thn_mapping) . " > 0 limit 1");
 
             $cek_all = mysql_fetch_array($query_all);
             $id_all = isset($cek_all['id_h']) ?  $cek_all['id_h'] : 0;
@@ -141,7 +145,7 @@ $logo_company = $rscomp["logo_company"];
           // inner join mastersupplier ms on a.id_supplier = ms.id_supplier
           // inner join mastersupplier mb on a.id_buyer = mb.id_supplier where a.nm_memo = 'MEMO/NAG/2401/01434' order by id_h desc");
 
-          $query = mysql_query("select a.*, ms.supplier supplier, mb.supplier buyer, sum(d.biaya) total, IF(a.ditagihkan = 'Y','YA','TIDAK') tagih from memo_h a
+          $query = mysql_query("select a.*, ms.supplier supplier, mb.supplier buyer, sum(d.biaya) total, IF(a.ditagihkan = 'Y','YA','TIDAK') tagih, " . sql_jml_det_tanpa_mapping_memo('a', $thn_mapping) . " tanpa_mapping from memo_h a
           inner join mastersupplier ms on a.id_supplier = ms.id_supplier
           inner join mastersupplier mb on a.id_buyer = mb.id_supplier
           INNER JOIN memo_det d on d.id_h = a.id_h where status = 'DRAFT' and tgl_memo >= '$tglf' and tgl_memo <= '$tglt' and d.cancel != 'Y' GROUP BY a.id_h order by a.id_h desc");
@@ -149,12 +153,8 @@ $logo_company = $rscomp["logo_company"];
           while ($data = mysql_fetch_array($query)) {
             $memo_num = $data[nm_memo];
 
-            $query2 = mysql_query("select id_h,nm_memo,b.id_sub_ctg id_mapping from (select a.id_h,nm_memo,id_sub_ctg,nm_sub_ctg from memo_h a inner join memo_det b on b.id_h = a.id_h where a.status = 'Draft' and b.cancel = 'N' GROUP BY id_sub_ctg,nm_memo ORDER BY nm_memo asc) a left join (select id_sub_ctg,nm_sub_ctg from memo_mapping_v2 GROUP BY id_sub_ctg) b on b.id_sub_ctg = a.id_sub_ctg where b.id_sub_ctg is null and nm_memo = '$memo_num'");
-
-            $cek_data = mysql_fetch_array($query2);
-            $id_memo = isset($cek_data['id_h']) ?  $cek_data['id_h'] : 0;
-
-            if ($id_memo != 0) {
+            // merah & tidak bisa dicentang kalau ada baris memo yang belum punya mapping COA
+            if ($data['tanpa_mapping'] > 0) {
               $disabled = "disabled";
               $fontcol = "style='color:red;'";
             } else {

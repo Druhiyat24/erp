@@ -713,6 +713,9 @@
 //     inner join tbl_list_journal lj on lj.no_journal = a.nm_memo
 //   where lj.credit != 0 and mtemp.user = '$user')
 
+    // Memo tanpa jurnal: baris memo dengan mapping berstatus selain Y (tidak dijurnal saat approve).
+    // Mapping dipilih dengan aturan yang sama dengan approve memo (pages/shp/memo_mapping_fungsi.php).
+    include_once __DIR__ . '/../../../shp/memo_mapping_fungsi.php';
     $sql_jurnal = mysqli_query($conn2,"select no_journal from sb_list_journal a inner join sb_pv_memo_temp b on b.no_memo = a.no_journal where b.user = '$user' limit 1");
     $hasil = mysqli_fetch_array($sql_jurnal);
     $no_journal = isset($hasil['no_journal']) ?  $hasil['no_journal'] : null;
@@ -729,8 +732,7 @@
            inner join memo_det mdet on mdet.id_h = a.id_h
            left join master_memo_item it on it.id = a.id_item
            inner join sb_pv_memo_temp mtemp on mtemp.no_memo = a.nm_memo
-           left join memo_mapping_v2 map on map.id_ctg = mdet.id_ctg and map.id_sub_ctg = mdet.id_sub_ctg and 
-           map.jns_trans = a.jns_trans and map.ditagihkan = a.ditagihkan or map.id_item = a.id_item
+           left join memo_mapping_v2 map on map.id = ".sql_id_mapping_memo('a', 'mdet', daftar_tahun_mapping_memo($conn1))."
            where mdet.cancel = 'N' and map.status != 'Y' and mtemp.user = '$user'
            GROUP BY mdet.id order by mdet.id_h) a GROUP BY nm_memo,nm_ctg,nm_sub_ctg");
     }

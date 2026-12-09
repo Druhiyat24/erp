@@ -635,32 +635,51 @@ function showLoading() {
     </script>
 
     <script type="text/javascript">
+      // Approve memo satu per satu supaya memo yang gagal (mis. belum ada mapping COA) bisa dilaporkan.
+      // approve_memo.php membalas "OK" kalau berhasil, selain itu pesan gagal.
       $("#form-simpan").on("click", "#approve_memo", function(){
-        $("input[type=checkbox]:checked").each(function () {                
+        var daftar = [];
+        $("input[name='select[]']:checked").each(function () {
           var no_memo = $(this).closest('tr').find('td:eq(1)').attr('value');
-
+          if (no_memo) { daftar.push(no_memo); }
+        });
+        if (daftar.length == 0) {
+          alert("Please check Memo");
+          return;
+        }
+        var tombol = $(this);
+        tombol.prop('disabled', true);
+        var gagal = [];
+        var berhasil = 0;
+        function approve_berikut(i) {
+          if (i >= daftar.length) {
+            var pesan = berhasil + " memo berhasil di-approve.";
+            if (gagal.length > 0) { pesan += "\n\n" + gagal.length + " memo gagal:\n" + gagal.join("\n"); }
+            alert(pesan);
+            window.location.reload();
+            return;
+          }
           $.ajax({
             type:'POST',
             url:'approve_memo.php',
-            data: {'no_memo':no_memo},
-            close: function(e){
-              e.preventDefault();
-            },
-            success: function(response){                
-              console.log(response);
-              window.location.reload();
-
+            data: {'no_memo':daftar[i]},
+            success: function(response){
+              var teks = $.trim($('<div>').html(response).text());
+              if (/OK$/.test(teks) && teks.indexOf('GAGAL:') == -1) {
+                berhasil++;
+              } else {
+                var p = teks.indexOf('GAGAL:');
+                gagal.push(p >= 0 ? teks.substr(p + 7) : daftar[i] + ": " + teks.substr(0, 300));
+              }
+              approve_berikut(i + 1);
             },
             error:  function (xhr, ajaxOptions, thrownError) {
-             alert(xhr);
-           }
-         });
-        });
-        if(document.querySelectorAll("input[name='select[]']:checked").length >= 1){
-          alert("Approved Successfully");
-        }else{
-          alert("Please check Memo");
-        }        
+              gagal.push(daftar[i] + ": " + xhr.status + " " + thrownError);
+              approve_berikut(i + 1);
+            }
+          });
+        }
+        approve_berikut(0);
       });
     </script>
 

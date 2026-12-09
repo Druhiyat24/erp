@@ -142,7 +142,10 @@ echo "
 
 echo "<tbody>";
 
-$sql = "select id_sub_ctg,nm_ctg,nm_sub_ctg,concat(IF(curr = 'IDR', 'Rp. ', '$ '),format(round(biaya,2),2)) biaya, inv_vendor from memo_det det 
+// id_map: mapping COA yang berlaku untuk baris ini (aturan memo_mapping_fungsi.php), kosong = belum ada mapping
+include_once __DIR__ . "/memo_mapping_fungsi.php";
+$sql = "select id_sub_ctg,nm_ctg,nm_sub_ctg,concat(IF(curr = 'IDR', 'Rp. ', '$ '),format(round(biaya,2),2)) biaya, inv_vendor,
+" . sql_id_mapping_memo('h', 'det', daftar_tahun_mapping_memo()) . " id_map from memo_det det
 inner join memo_h h on det.id_h = h.id_h
 where det.id_h = '$id_h'
 and det.cancel = 'N'";
@@ -152,12 +155,7 @@ and det.cancel = 'N'";
 $i = 1;
 $query = mysql_query($sql);
 while ($data = mysql_fetch_array($query)) {
-	$query2 = mysql_query("select * from memo_mapping_v2 where id_sub_ctg = '$data[id_sub_ctg]' GROUP BY id_sub_ctg");
-
-	$cek_data = mysql_fetch_array($query2);
-	$id_map = isset($cek_data['id']) ?  $cek_data['id'] : 0;
-
-	if ($id_map != 0) {
+	if ($data['id_map'] != '') {
 		$fontcol = "";
 	} else {
 		$fontcol = "style='color:red;'";

@@ -30,6 +30,20 @@
                 <input type="hidden" readonly style="font-size: 14px;" class="form-control-plaintext" id="id_sub_ctg" name="id_sub_ctg" value="'.$row['id_sub_ctg'].'">'
             ?>
             </div>
+            <div class="col-md-1 mb-3">
+            <label for="tahun" class="col-form-label"><b>Tahun Mapping</b></label>
+                <?php
+            // Mapping berlaku per tahun tanggal memo (aturan: pages/shp/memo_mapping_fungsi.php).
+            // Tahun dari menu Mapping Memo; kalau kosong/tidak ada dipakai tahun mapping terbaru.
+            $tahun = isset($_GET['tahun']) ? (int) $_GET['tahun'] : 0;
+            $cek_tahun = mysqli_fetch_array(mysqli_query($conn2,"select count(*) n from memo_mapping_v2 where tahun = '$tahun'"));
+            if ($cek_tahun['n'] == 0) {
+                $thn_akhir = mysqli_fetch_array(mysqli_query($conn2,"select max(tahun) t from memo_mapping_v2"));
+                $tahun = (int) $thn_akhir['t'];
+            }
+            echo '<input type="text" readonly style="font-size: 14px;" class="form-control form-control-sm" id="tahun" name="tahun" value="'.$tahun.'">';
+            ?>
+            </div>
             <div class="col-md-2 mb-3">  
                 <label for="jns_trans" class="col-form-label"><b>Jenis Transaksi</b></label>            
               <select class="form-control selectpicker" name="jns_trans" id="jns_trans" data-dropup-auto="false" data-live-search="true">
@@ -138,7 +152,31 @@
                     }else{
                         $isSelected = '';
                     }
-                    echo '<option value="'.$isi.'"'.$isSelected.'">'. $tampil .'</option>';    
+                    echo '<option value="'.$isi.'"'.$isSelected.'">'. $tampil .'</option>';
+                }?>
+                </select>
+            </div>
+
+            <div class="col-md-2 mb-3">
+                <label for="profit_center" class="col-form-label"><b>Profit Center</b></label>
+              <select class="form-control selectpicker" name="profit_center" id="profit_center" data-dropup-auto="false">
+                <option value="">Semua</option>
+                <?php
+                $sql = mysqli_query($conn1,"select kode_pc, nama_pc from master_pc where status = 'Active' order by kode_pc");
+                while ($row = mysqli_fetch_array($sql)) {
+                    echo '<option value="'.$row['kode_pc'].'">'.$row['kode_pc'].' - '.$row['nama_pc'].'</option>';
+                }?>
+                </select>
+            </div>
+
+            <div class="col-md-3 mb-3">
+                <label for="no_coa_cre" class="col-form-label"><b>COA Kredit</b></label>
+              <select class="form-control selectpicker" name="no_coa_cre" id="no_coa_cre" data-dropup-auto="false" data-live-search="true">
+                <?php
+                // default 2.18.02 (Utang Lain-lain Forwarder), sama dengan mapping 2026 & 2027
+                $sql = mysqli_query($conn1,"select no_coa,concat(no_coa,' ', nama_coa) as coa_name from mastercoa_v2");
+                while ($row = mysqli_fetch_array($sql)) {
+                    echo '<option value="'.$row['no_coa'].'"'.($row['no_coa'] == '2.18.02' ? ' selected="selected"' : '').'>'.$row['coa_name'].'</option>';
                 }?>
                 </select>
             </div>
@@ -167,10 +205,12 @@
                 <th>No</th>
                 <th>Jenis Transaksi</th>  
                 <th>Ditagihkan</th>  
-                <th>Item Name</th>  
-                <th>No Coa</th>  
-                <th>Nama Coa</th>  
-                <th>No Cost Center</th>     
+                <th>Item Name</th>
+                <th>Profit Center</th>
+                <th>No Coa</th>
+                <th>Nama Coa</th>
+                <th>COA Kredit</th>
+                <th>No Cost Center</th>
                 <th>Nama Cost Center</th>
                 <th>Action</th>                                                     
             </tr>
@@ -183,7 +223,8 @@
     $date_now = date("Y-m-d");  
     $id_sub = base64_decode($_GET['id_sub']);              
     
-    $sql = mysqli_query($conn2,"select id,jns_trans,ditagihkan,id_ctg,nm_ctg,id_sub_ctg,nm_sub_ctg,id_item,item_name,no_coa,nama_coa,id_cc,cc_name from memo_mapping_v2 where id_sub_ctg = '$id_sub'");
+    $id_sub_sql = mysqli_real_escape_string($conn2, $id_sub);
+    $sql = mysqli_query($conn2,"select id,jns_trans,ditagihkan,id_ctg,nm_ctg,id_sub_ctg,nm_sub_ctg,id_item,item_name,no_coa,nama_coa,no_coa_cre,nama_coa_cre,id_cc,cc_name,profit_center from memo_mapping_v2 where id_sub_ctg = '$id_sub_sql' and tahun = '$tahun' order by jns_trans, ditagihkan, id_item, profit_center");
 
         $no = 1;
     while($row = mysqli_fetch_array($sql)){
@@ -193,8 +234,10 @@
             <td value = "'.$row['jns_trans'].'">'.$row['jns_trans'].'</td>
             <td value = "'.$row['ditagihkan'].'">'.$row['ditagihkan'].'</td>
             <td value = "'.$row['item_name'].'">'.$row['item_name'].'</td>
+            <td value = "'.$row['profit_center'].'">'.$row['profit_center'].'</td>
             <td value = "'.$row['no_coa'].'">'.$row['no_coa'].'</td>
             <td value = "'.$row['nama_coa'].'">'.$row['nama_coa'].'</td>
+            <td value = "'.$row['no_coa_cre'].'">'.$row['no_coa_cre'].' '.$row['nama_coa_cre'].'</td>
             <td value = "'.$row['id_cc'].'">'.$row['id_cc'].'</td>
             <td value = "'.$row['cc_name'].'">'.$row['cc_name'].'</td>';
             echo '<td style="font-size:12px;text-align:center;">';
@@ -392,11 +435,12 @@ function addListener(elm,index){
 <script type="text/javascript">
 function datamapping(){
     var id_sub_ctg = document.getElementById('id_sub_ctg').value;
+    var tahun = document.getElementById('tahun').value;
 
     $.ajax({
     type : 'post',
     url : 'datamappingmemo.php',
-    data : {'id_sub_ctg': id_sub_ctg},
+    data : {'id_sub_ctg': id_sub_ctg, 'tahun': tahun},
     success : function(data){
     $('#data_mapping').html(data); //menampilkan data ke dalam modal
         }
@@ -415,7 +459,10 @@ function datamapping(){
         var ditagihkan = document.getElementById('ditagihkan').value;
         var id_item = document.getElementById('id_item').value;
         var no_coa = document.getElementById('no_coa').value;
-        var no_cc = document.getElementById('no_cc').value;       
+        var no_cc = document.getElementById('no_cc').value;
+        var tahun = document.getElementById('tahun').value;
+        var profit_center = document.getElementById('profit_center').value;
+        var no_coa_cre = document.getElementById('no_coa_cre').value;
         // var type_co = $('select[name=nama_type] option').filter(':selected').val();
         var create_user = '<?php echo $user; ?>';
 
@@ -423,7 +470,7 @@ function datamapping(){
         $.ajax({
             type:'POST',
             url:'insert-mapping-coa.php',
-            data: {'id_ctg':id_ctg, 'nm_ctg':nm_ctg, 'id_sub_ctg':id_sub_ctg, 'nm_sub_ctg':nm_sub_ctg,'jns_trans':jns_trans, 'ditagihkan':ditagihkan, 'id_item':id_item, 'no_coa':no_coa, 'no_cc':no_cc},
+            data: {'id_ctg':id_ctg, 'nm_ctg':nm_ctg, 'id_sub_ctg':id_sub_ctg, 'nm_sub_ctg':nm_sub_ctg,'jns_trans':jns_trans, 'ditagihkan':ditagihkan, 'id_item':id_item, 'no_coa':no_coa, 'no_cc':no_cc, 'tahun':tahun, 'profit_center':profit_center, 'no_coa_cre':no_coa_cre},
             cache: 'false',
             close: function(e){
                 e.preventDefault();
@@ -432,7 +479,8 @@ function datamapping(){
                 console.log(response);
                 // window.location.reload();
                 datamapping();
-                // alert(response);
+                // insert-mapping-coa.php membalas pesan kalau gagal (mis. mapping yang sama sudah ada)
+                if ($.trim(response) != '') { alert($.trim(response)); }
                 },
             error: function (xhr, ajaxOptions, thrownError) {
                 console.log(xhr);

@@ -21,6 +21,8 @@ if ($mod == 'simpan_header') {
 	$ditagihkan     = nb($_POST['ditagihkan']);
 	$curr     		= nb($_POST['curr']);
 	$id_item     	= nb($_POST['id_item']);
+	// item wajib: mapping COA memo dibedakan per item, memo tanpa item tidak bisa di-approve
+	if ($id_item == '' || $id_item == '0') { echo "<script>alert('Item wajib dipilih'); history.back();</script>"; exit; }
 	$txtjth_tempo	= fd($_POST['txtjth_tempo']);
 	$dok_pendukung	= nb($_POST['dok_pendukung']);
 	$dateinput		= date('Y-m-d H:i:s');
@@ -102,6 +104,8 @@ if ($mod == 'simpan_header_non_inv') {
 	$txtnotes 		= nb($_POST['txtnotes']);
 	$dateinput		= date('Y-m-d H:i:s');
 	$id_item     	= nb($_POST['id_item']);
+	// item wajib: mapping COA memo dibedakan per item, memo tanpa item tidak bisa di-approve
+	if ($id_item == '' || $id_item == '0') { echo "<script>alert('Item wajib dipilih'); history.back();</script>"; exit; }
 	$tgl_invoice	= fd($_POST['tgl_invoice']);
 	$tgl_kontrabon	= fd($_POST['tgl_kontrabon']);
 	// $inv_buyer 		= nb($_POST['inv_buyer']);

@@ -49,7 +49,24 @@
                     }else{
                         $isSelected = '';
                     }
-                    echo '<option value="'.$isi.'"'.$isSelected.'">'. $tampil .'</option>';    
+                    echo '<option value="'.$isi.'"'.$isSelected.'">'. $tampil .'</option>';
+                }?>
+                </select>
+                </div>
+
+                <div class="col-md-2">
+            <label for="tahun"><b>Tahun Mapping</b></label>
+              <select class="form-control selectpicker" name="tahun" id="tahun" data-dropup-auto="false">
+                <?php
+                // Mapping COA memo berlaku per tahun tanggal memo (aturan: pages/shp/memo_mapping_fungsi.php).
+                // Default tahun mapping terbaru.
+                $daftar_tahun = array();
+                $sql = mysqli_query($conn1,"select distinct tahun from memo_mapping_v2 where tahun is not null order by tahun desc");
+                while ($row = mysqli_fetch_array($sql)) { $daftar_tahun[] = (int) $row['tahun']; }
+                $tahun = isset($_POST['tahun']) ? (int) $_POST['tahun'] : 0;
+                if (!in_array($tahun, $daftar_tahun)) { $tahun = count($daftar_tahun) > 0 ? $daftar_tahun[0] : 0; }
+                foreach ($daftar_tahun as $t) {
+                    echo '<option value="'.$t.'"'.($t == $tahun ? ' selected="selected"' : '').'>'.$t.'</option>';
                 }?>
                 </select>
                 </div>
@@ -134,32 +151,15 @@
    
     <tbody>
     <?php
-    $nama_ctg ='';
-    $start_date ='';
-    $end_date ='';
-    $date_now = date("Y-m-d");                
-    if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $nama_ctg = isset($_POST['nama_ctg']) ? $_POST['nama_ctg']: null; 
-    $status = isset($_POST['status']) ? $_POST['status']: null;               
-    }
-    if($nama_ctg == 'ALL' && $status == 'ALL'){
-        $sql = mysqli_query($conn2,"select a.*,IF(id_sub_map is null,'N','Y') sts_map from (select a.id_ctg,nm_ctg,id_sub_ctg,upper(nm_sub_ctg) nm_sub_ctg from master_memo_ctg a inner join master_memo_subctg b on b.id_ctg = a.id_ctg order by id_ctg asc) a left join (select id_sub_ctg id_sub_map from memo_mapping_v2 GROUP BY id_sub_ctg) b on b.id_sub_map = a.id_sub_ctg");
-    }elseif($nama_ctg == 'ALL' && $status != 'ALL'){
-        $sql = mysqli_query($conn2,"select * from (select a.*,IF(id_sub_map is null,'N','Y') sts_map from (select a.id_ctg,nm_ctg,id_sub_ctg,upper(nm_sub_ctg) nm_sub_ctg from master_memo_ctg a inner join master_memo_subctg b on b.id_ctg = a.id_ctg order by id_ctg asc) a left join (select id_sub_ctg id_sub_map from memo_mapping_v2 GROUP BY id_sub_ctg) b on b.id_sub_map = a.id_sub_ctg) a where sts_map = '$status'");
-    }elseif($nama_ctg == 'ALL' && $status != 'ALL'){
-        $sql = mysqli_query($conn2,"select * from (select a.*,IF(id_sub_map is null,'N','Y') sts_map from (select a.id_ctg,nm_ctg,id_sub_ctg,upper(nm_sub_ctg) nm_sub_ctg from master_memo_ctg a inner join master_memo_subctg b on b.id_ctg = a.id_ctg where a.id_ctg = '$nama_ctg' order by id_ctg asc) a left join (select id_sub_ctg id_sub_map from memo_mapping_v2 GROUP BY id_sub_ctg) b on b.id_sub_map = a.id_sub_ctg) a");
-    }else{
-        $sql = mysqli_query($conn2,"select * from (select a.*,IF(id_sub_map is null,'N','Y') sts_map from (select a.id_ctg,nm_ctg,id_sub_ctg,upper(nm_sub_ctg) nm_sub_ctg from master_memo_ctg a inner join master_memo_subctg b on b.id_ctg = a.id_ctg where a.id_ctg = '$nama_ctg' order by id_ctg asc) a left join (select id_sub_ctg id_sub_map from memo_mapping_v2 GROUP BY id_sub_ctg) b on b.id_sub_map = a.id_sub_ctg) a where sts_map = '$status'");
-    }
+    // Sub kategori + status sudah/belum ada mapping di tahun mapping yang dipilih ($tahun dari filter di atas)
+    $nama_ctg = isset($_POST['nama_ctg']) ? $_POST['nama_ctg'] : 'ALL';
+    $status = isset($_POST['status']) ? $_POST['status'] : 'ALL';
+    $w_ctg = $nama_ctg != 'ALL' ? " where a.id_ctg = '" . mysqli_real_escape_string($conn2, $nama_ctg) . "'" : "";
+    $w_sts = $status != 'ALL' ? " where sts_map = '" . mysqli_real_escape_string($conn2, $status) . "'" : "";
+    $sql = mysqli_query($conn2,"select * from (select a.*,IF(id_sub_map is null,'N','Y') sts_map from (select a.id_ctg,nm_ctg,id_sub_ctg,upper(nm_sub_ctg) nm_sub_ctg from master_memo_ctg a inner join master_memo_subctg b on b.id_ctg = a.id_ctg $w_ctg order by id_ctg asc) a left join (select id_sub_ctg id_sub_map from memo_mapping_v2 where tahun = '$tahun' GROUP BY id_sub_ctg) b on b.id_sub_map = a.id_sub_ctg) a $w_sts");
 $trcol = '';
     while($row = mysqli_fetch_array($sql)){
-        $idctg = $row['id_sub_ctg'];
-        $query2 = mysqli_query($conn2,"select * from memo_mapping_v2 where id_sub_ctg = '$idctg' GROUP BY id_sub_ctg");
-
-            $cek_data = mysqli_fetch_array($query2);
-            $id_map = isset($cek_data['id']) ?  $cek_data['id'] : 0;
-
-            if ($id_map != 0) {
+            if ($row['sts_map'] == 'Y') {
               $trcol = '';
             } else {
               $trcol = 'class="bg-warning"';
@@ -178,8 +178,8 @@ $trcol = '';
             // $app = $rs['ap_apprv_lp'];
 
             echo '<td '.$trcol.' width="100px;" style="font-size:12px;text-align:center;">';
-                echo '<button style="border-radius: 6px" type="button" class="btn-xs btn-info" onclick="showdetail('.$row['id_sub_ctg'].')"><i class="fa fa-info-circle" aria-hidden="true"></i> show</button>
-                <a a href="edit-mapping-memo.php?id_sub='.base64_encode($row['id_sub_ctg']).'" target="_blank"><button style="border-radius: 6px" type="button" class="btn-xs btn-danger"><i class="fa fa-pencil-square" aria-hidden="true"> Edit</i></button></a>';                                                 
+                echo '<button style="border-radius: 6px" type="button" class="btn-xs btn-info" onclick="showdetail('.$row['id_sub_ctg'].', '.$tahun.')"><i class="fa fa-info-circle" aria-hidden="true"></i> show</button>
+                <a a href="edit-mapping-memo.php?id_sub='.base64_encode($row['id_sub_ctg']).'&tahun='.$tahun.'" target="_blank"><button style="border-radius: 6px" type="button" class="btn-xs btn-danger"><i class="fa fa-pencil-square" aria-hidden="true"> Edit</i></button></a>';                                                 
             echo '</td>';
             echo '</tr>';
 }?>
@@ -265,14 +265,14 @@ function SidebarCollapse () {
 });
 </script>
 <script type="text/javascript">
-function showdetail(id_sub){
+function showdetail(id_sub, tahun){
     var id_sub = id_sub;
     $('#mymodal').modal('show');
-    
+
     $.ajax({
     type : 'post',
     url : 'ajaxmappingmemo.php',
-    data : {'id_sub': id_sub},
+    data : {'id_sub': id_sub, 'tahun': tahun},
     success : function(data){
     $('#details').html(data); //menampilkan data ke dalam modal
         }

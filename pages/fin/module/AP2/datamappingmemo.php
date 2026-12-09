@@ -6,9 +6,10 @@ $total = 0;
 $amount = 0;
 $rate = 0;
 $eqv_idr = 0;
-$id_sub_ctg = isset($_POST['id_sub_ctg']) ? $_POST['id_sub_ctg']: null;
+$id_sub_ctg = isset($_POST['id_sub_ctg']) ? mysqli_real_escape_string($conn1, $_POST['id_sub_ctg']) : null;
+$tahun = isset($_POST['tahun']) ? (int) $_POST['tahun'] : 0; // tahun mapping (berlaku per tahun tanggal memo)
 
-    $sql = mysqli_query($conn1,"select id,jns_trans,ditagihkan,id_ctg,nm_ctg,id_sub_ctg,nm_sub_ctg,id_item,item_name,no_coa,nama_coa,id_cc,cc_name from memo_mapping_v2 where id_sub_ctg = '$id_sub_ctg'");
+    $sql = mysqli_query($conn1,"select id,jns_trans,ditagihkan,id_ctg,nm_ctg,id_sub_ctg,nm_sub_ctg,id_item,item_name,no_coa,nama_coa,no_coa_cre,nama_coa_cre,id_cc,cc_name,profit_center from memo_mapping_v2 where id_sub_ctg = '$id_sub_ctg' and tahun = '$tahun' order by jns_trans, ditagihkan, id_item, profit_center");
   
     $table = ' ';
     $no = 1;
@@ -18,8 +19,10 @@ $id_sub_ctg = isset($_POST['id_sub_ctg']) ? $_POST['id_sub_ctg']: null;
                             <td value = "'.$row['jns_trans'].'">'.$row['jns_trans'].'</td>
                             <td value = "'.$row['ditagihkan'].'">'.$row['ditagihkan'].'</td>
                             <td value = "'.$row['item_name'].'">'.$row['item_name'].'</td>
+                            <td value = "'.$row['profit_center'].'">'.$row['profit_center'].'</td>
                             <td value = "'.$row['no_coa'].'">'.$row['no_coa'].'</td>
                             <td value = "'.$row['nama_coa'].'">'.$row['nama_coa'].'</td>
+                            <td value = "'.$row['no_coa_cre'].'">'.$row['no_coa_cre'].' '.$row['nama_coa_cre'].'</td>
                             <td value = "'.$row['id_cc'].'">'.$row['id_cc'].'</td>
                             <td value = "'.$row['cc_name'].'">'.$row['cc_name'].'</td>
                             <td style="font-size:12px;text-align:center;">';
