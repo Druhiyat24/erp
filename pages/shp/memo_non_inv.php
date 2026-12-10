@@ -197,39 +197,8 @@ $rscomp = mysql_fetch_array(mysql_query("select * from mastercompany"));
 $st_company = $rscomp["status_company"];
 $logo_company = $rscomp["logo_company"];
 
-/* ikon + warna sesuai jenis file, untuk dropdown attachment */
-if (!function_exists('file_ico_class')) {
-  function file_ico_class($filename)
-  {
-    $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-    if ($ext == 'pdf')                                                { return array('is-pdf',   'fa-file-pdf-o'); }
-    if (in_array($ext, array('jpg','jpeg','png','gif','bmp','webp'))) { return array('is-img',   'fa-file-image-o'); }
-    if (in_array($ext, array('xls','xlsx','csv')))                    { return array('is-excel', 'fa-file-excel-o'); }
-    if (in_array($ext, array('doc','docx')))                          { return array('is-word',  'fa-file-word-o'); }
-    if (in_array($ext, array('zip','rar','7z')))                      { return array('is-zip',   'fa-file-archive-o'); }
-    return array('', 'fa-file-o');
-  }
-}
-
-/* Nama fisik file yang dipakai di URL (upload/<...>). Selalu di-rawurlencode():
-   upload baru tersimpan di disk dengan '%' literal (mis. "a%20b.pdf"), jadi '%'
-   harus jadi '%25' di URL; kalau tidak, Apache men-decode %20 jadi spasi dan 404. */
-if (!function_exists('memo_file_url_name')) {
-  function memo_file_url_name($file_name)
-  {
-    return rawurlencode($file_name);
-  }
-}
-
-/* Nama yang ditampilkan ke user. Upload baru tersimpan ter-encode sehingga perlu
-   di-decode dulu; upload lama sudah berupa teks asli, dan rawurldecode() pada teks
-   tanpa karakter '%' tidak mengubah apa pun, jadi aman dipakai untuk keduanya. */
-if (!function_exists('memo_file_display_name')) {
-  function memo_file_display_name($clean_name)
-  {
-    return rawurldecode($clean_name);
-  }
-}
+/* fungsi lampiran memo: ikon, nama file, aturan upload (hanya PDF) */
+include_once __DIR__ . "/memo_upload_fungsi.php";
 ?>
 <?php
 if ($mod == "memo_list_non_inv") {
@@ -420,9 +389,11 @@ if ($mod == "memo_list_non_inv") {
 
     <!-- UPLOAD -->
     <button type="button"
-            onclick="openUploadModal('<?php echo $data['id_h']; ?>')"
+            onclick="openUploadModal(this.getAttribute('data-id'), this.getAttribute('data-memo'))"
+            data-id="<?php echo (int) $data['id_h']; ?>"
+            data-memo="<?php echo htmlspecialchars($data['nm_memo'], ENT_QUOTES); ?>"
             class="btn btn-sm btn-success" 
-            title="Upload File">
+            title="Upload Dokumen (PDF)">
         <i class="fa fa-upload"></i>
     </button>
 
@@ -1157,57 +1128,4 @@ if ($mod == "memo_list_non_inv") {
 ?>
 
 
-<div class="modal fade" id="modalUpload">
-  <div class="modal-dialog modal-md">
-    <div class="modal-content shadow-lg rounded">
-
-      <!-- HEADER -->
-      <div class="modal-header bg-primary text-white" style="background-color: #5B57A6;">
-        <h5 class="modal-title">
-          <i class="fa fa-upload"></i> Upload Dokumen
-        </h5>
-        <button type="button" class="close text-white" data-dismiss="modal">
-          &times;
-        </button>
-      </div>
-
-      <!-- BODY -->
-      <div class="modal-body">
-
-        <form id="formUpload" enctype="multipart/form-data">
-
-          <input type="hidden" name="id_h" id="id_h_upload">
-
-          <!-- FILE INPUT -->
-          <div class="form-group">
-            <label><b>Pilih File</b></label>
-            <div class="custom-file">
-              <input type="file" name="file[]" multiple class="custom-file-input" id="fileUpload">
-             <!--  <label class="custom-file-label" for="fileUpload">Pilih file...</label> -->
-            </div>
-            <small class="text-muted">Bisa upload lebih dari 1 file</small>
-          </div>
-
-        </form>
-
-        <!-- LIST FILE -->
-        <div id="list_file_upload" class="mt-3 border rounded p-2" style="max-height:150px; overflow:auto;">
-          <small class="text-muted">Belum ada file</small>
-        </div>
-
-      </div>
-
-      <!-- FOOTER -->
-      <div class="modal-footer justify-content-between">
-        <button onclick="uploadFile()" class="btn btn-success">
-          <i class="fa fa-paper-plane"></i> Upload
-        </button>
-
-        <button data-dismiss="modal" class="btn btn-outline-secondary">
-          <i class="fa fa-times"></i> Close
-        </button>
-      </div>
-
-    </div>
-  </div>
-</div>
+<?php include_once __DIR__ . "/memo_upload_modal.php"; ?>

@@ -933,70 +933,225 @@ $('#btnCancelAll').on('click', function(){
 
 
 
-function openUploadModal(id){
+// ===== UPLOAD DOKUMEN MEMO (modal #modalUpload di memo_upload_modal.php) =====
+// Hanya PDF, bisa pilih / tarik banyak file sekaligus. File dikirim ke upload_file.php satu per satu
+// supaya upload banyak file tidak terpotong batas jumlah file (max_file_uploads) atau ukuran kiriman
+// (post_max_size) PHP. Server tetap memeriksa ulang setiap file (harus benar-benar PDF).
+var muAntrian = [];          // { file: File, status: 'siap' | 'proses' | 'ok' | 'gagal', persen, pesan }
+var muSedangUpload = false;
+var muAdaTersimpan = false;  // ada file yang berhasil diupload -> halaman dimuat ulang saat modal ditutup
+
+function muUkuran(b){
+    if (b >= 1073741824) { return (b / 1073741824).toFixed(1).replace('.', ',') + ' GB'; }
+    if (b >= 1048576)    { return (b / 1048576).toFixed(1).replace('.', ',') + ' MB'; }
+    if (b >= 1024)       { return Math.round(b / 1024) + ' KB'; }
+    return b + ' B';
+}
+
+function muEsc(s){
+    return $('<div>').text(s).html();
+}
+
+function muRender(){
+    var html = '', jml = 0, total = 0, perluUpload = 0;
+    $.each(muAntrian, function(i, it){
+        jml++;
+        total += it.file.size;
+        if (it.status == 'siap' || it.status == 'gagal') { perluUpload++; }
+        var ket, ujung, bar = '';
+        if (it.status == 'proses') {
+            ket = '<span class="mu-jalan"><i class="fa fa-spinner fa-spin"></i> Mengupload ' + (it.persen || 0) + '%</span>';
+            bar = '<div class="mu-item-bar"><span style="width:' + (it.persen || 0) + '%"></span></div>';
+            ujung = '<span class="mu-item-tanda"></span>';
+        } else if (it.status == 'ok') {
+            ket = '<span class="mu-ok"><i class="fa fa-check-circle"></i> Tersimpan</span>';
+            ujung = '<span class="mu-item-tanda" style="color:#16a34a;"><i class="fa fa-check"></i></span>';
+        } else if (it.status == 'gagal') {
+            ket = '<span class="mu-gagal"><i class="fa fa-exclamation-circle"></i> Gagal: ' + muEsc(it.pesan) + '</span>';
+            ujung = muSedangUpload ? '<span class="mu-item-tanda"></span>'
+                : '<button type="button" class="mu-item-hapus" data-i="' + i + '" title="Batalkan file ini">&times;</button>';
+        } else {
+            ket = 'Siap diupload';
+            ujung = muSedangUpload ? '<span class="mu-item-tanda"></span>'
+                : '<button type="button" class="mu-item-hapus" data-i="' + i + '" title="Batalkan file ini">&times;</button>';
+        }
+        html += '<div class="mu-item">'
+            + '<span class="file-ico is-pdf"><i class="fa fa-file-pdf-o"></i></span>'
+            + '<div class="mu-item-meta">'
+            +   '<span class="mu-item-nama" title="' + muEsc(it.file.name) + '">' + muEsc(it.file.name) + '</span>'
+            +   '<span class="mu-item-sub">' + muUkuran(it.file.size) + ' &middot; ' + ket + '</span>' + bar
+            + '</div>' + ujung + '</div>';
+    });
+    $('#mu_antrian').html(html);
+    $('#mu_antrian_box').toggle(jml > 0);
+    $('#mu_jml').text(jml);
+    $('#mu_total').text(muUkuran(total));
+    $('#mu_hapus_semua').toggle(!muSedangUpload);
+    $('#mu_drop').toggleClass('mu-drop-mati', muSedangUpload);
+    $('#fileUpload').prop('disabled', muSedangUpload);
+
+    var tombol = $('#mu_btn_upload');
+    tombol.prop('disabled', muSedangUpload || perluUpload == 0);
+    if (muSedangUpload) {
+        tombol.html('<i class="fa fa-spinner fa-spin"></i> Mengupload...');
+    } else {
+        tombol.html('<i class="fa fa-cloud-upload"></i> Upload' + (perluUpload > 0 ? ' ' + perluUpload + ' file' : ''));
+    }
+    $('#modalUpload [data-dismiss="modal"]').prop('disabled', muSedangUpload);
+
+    var info;
+    if (muSedangUpload)        { info = 'Jangan tutup halaman sampai upload selesai'; }
+    else if (perluUpload > 0)  { info = perluUpload + ' file PDF siap diupload'; }
+    else                       { info = 'Belum ada file dipilih'; }
+    $('#mu_foot_info').text(info);
+}
+
+function muTambah(files){
+    if (muSedangUpload || !files) { return; }
+    var maks = parseFloat($('#modalUpload').attr('data-maks-byte')) || 0;
+    var tolak = [];
+    for (var i = 0; i < files.length; i++) {
+        var f = files[i];
+        if (!/\.pdf$/i.test($.trim(f.name))) { tolak.push(muEsc(f.name) + ' &mdash; bukan file PDF'); continue; }
+        if (f.size == 0) { tolak.push(muEsc(f.name) + ' &mdash; file kosong'); continue; }
+        if (maks > 0 && f.size > maks) {
+            tolak.push(muEsc(f.name) + ' &mdash; ' + muUkuran(f.size) + ', melebihi batas ' + muUkuran(maks) + ' per file');
+            continue;
+        }
+        var dobel = false;
+        $.each(muAntrian, function(j, it){
+            if (it.status != 'ok' && it.file.name == f.name && it.file.size == f.size && it.file.lastModified == f.lastModified) { dobel = true; }
+        });
+        if (!dobel) { muAntrian.push({ file: f, status: 'siap', persen: 0, pesan: '' }); }
+    }
+    if (tolak.length > 0) {
+        $('#mu_tolak').html('<button type="button" class="close" onclick="$(\'#mu_tolak\').hide();">&times;</button>'
+            + '<i class="fa fa-exclamation-triangle"></i> <b>' + tolak.length + ' file tidak ditambahkan.</b> Hanya file PDF yang boleh diupload.'
+            + '<ul><li>' + tolak.join('</li><li>') + '</li></ul>').show();
+    } else {
+        $('#mu_tolak').hide().empty();
+    }
+    muRender();
+}
+
+function openUploadModal(id, noMemo){
+    if (muSedangUpload) { return; }
+    muAntrian = [];
+    muAdaTersimpan = false;
     $('#id_h_upload').val(id);
+    $('#mu_no_memo').text(noMemo ? noMemo : '');
+    $('#mu_tolak').hide().empty();
+    $('#fileUpload').val('');
+    $('#mu_progress').hide().find('.progress-bar').css('width', '0%');
+    muRender();
+    $('#list_file_upload').html('<div class="mu-kosong"><i class="fa fa-spinner fa-spin"></i> Memuat dokumen...</div>');
+    $('#mu_jml_simpan').text('0');
     $('#modalUpload').modal('show');
     loadFile(id);
 }
 
 function uploadFile(){
+    if (muSedangUpload) { return; }
+    var daftar = [];
+    $.each(muAntrian, function(i, it){ if (it.status == 'siap' || it.status == 'gagal') { daftar.push(it); } });
+    if (daftar.length == 0) {
+        Swal.fire({ icon: 'info', title: 'Belum ada file', text: 'Pilih atau tarik file PDF terlebih dahulu.' });
+        return;
+    }
 
-    let formData = new FormData($('#formUpload')[0]);
+    var idh = $('#id_h_upload').val();
+    var totalByte = 0, selesaiByte = 0;
+    $.each(daftar, function(i, it){ totalByte += it.file.size; it.status = 'siap'; it.persen = 0; it.pesan = ''; });
+    var bar = $('#mu_progress').show().find('.progress-bar').css('width', '0%');
+    var setBar = function(byte){ bar.css('width', (totalByte > 0 ? Math.min(100, byte * 100 / totalByte) : 100) + '%'); };
 
-    Swal.fire({
-        title: 'Uploading...',
-        text: 'Sedang mengupload file',
-        allowOutsideClick: false,
-        didOpen: () => {
-            Swal.showLoading();
-        }
-    });
+    muSedangUpload = true;
+    muRender();
 
-    $.ajax({
-        url: 'upload_file.php',
-        type: 'POST',
-        data: formData,
-        contentType: false,
-        processData: false,
-        success: function(res){
+    var kirim = function(k){
+        if (k >= daftar.length) { selesai(); return; }
+        var it = daftar[k];
+        it.status = 'proses';
+        muRender();
 
-            Swal.close();
+        var fd = new FormData();
+        fd.append('id_h', idh);
+        fd.append('file[]', it.file, it.file.name);
 
-            if(res.trim() == "OK"){
-
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Berhasil!',
-                    text: 'File berhasil diupload'
-                }).then(() => {
-                    location.reload();
-                    loadFile($('#id_h_upload').val());
-                });
-
-            } else {
-
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Gagal!',
-                    text: 'Upload gagal, coba lagi'
-                });
-
+        $.ajax({
+            url: 'upload_file.php',
+            type: 'POST',
+            data: fd,
+            contentType: false,
+            processData: false,
+            xhr: function(){
+                var x = $.ajaxSettings.xhr();
+                if (x.upload) {
+                    x.upload.addEventListener('progress', function(e){
+                        if (!e.lengthComputable) { return; }
+                        it.persen = Math.min(99, Math.round(e.loaded * 100 / e.total));
+                        setBar(selesaiByte + it.file.size * e.loaded / e.total);
+                        muRender();
+                    });
+                }
+                return x;
+            },
+            success: function(res){
+                // jawaban upload_file.php ada di baris terakhir ("OK" atau pesan penolakan);
+                // peringatan PHP yang mungkin tercetak sebelumnya (HTML) diabaikan
+                var baris = $.grep($('<div>').html(String(res)).text().split(/\r?\n/), function(t){ return $.trim(t) != ''; });
+                var akhir = baris.length > 0 ? $.trim(baris[baris.length - 1]) : '';
+                if (akhir == 'OK') {
+                    it.status = 'ok';
+                    muAdaTersimpan = true;
+                } else {
+                    it.status = 'gagal';
+                    var awal = it.file.name + ': ';
+                    it.pesan = akhir == '' ? 'terjadi kesalahan di server'
+                        : (akhir.indexOf(awal) === 0 ? akhir.substr(awal.length) : akhir);
+                }
+            },
+            error: function(x){
+                it.status = 'gagal';
+                it.pesan = 'koneksi ke server gagal' + (x.status ? ' (kode ' + x.status + ')' : '');
+            },
+            complete: function(){
+                selesaiByte += it.file.size;
+                setBar(selesaiByte);
+                kirim(k + 1);
             }
+        });
+    };
 
-        },
-        error: function(){
+    var selesai = function(){
+        muSedangUpload = false;
+        var ok = 0, gagal = 0;
+        $.each(daftar, function(i, it){ if (it.status == 'ok') { ok++; } else { gagal++; } });
+        // file yang berhasil pindah ke daftar "Dokumen tersimpan"
+        muAntrian = $.grep(muAntrian, function(it){ return it.status != 'ok'; });
+        $('#mu_progress').hide();
+        muRender();
+        loadFile(idh);
 
-            Swal.close();
-
+        if (gagal == 0) {
             Swal.fire({
-                icon: 'error',
-                title: 'Error!',
-                text: 'Terjadi kesalahan server'
+                icon: 'success',
+                title: 'Berhasil!',
+                text: ok + ' file PDF berhasil diupload'
+            }).then(function(){
+                location.reload();
             });
-
+        } else {
+            Swal.fire({
+                icon: ok > 0 ? 'warning' : 'error',
+                title: ok > 0 ? 'Sebagian file gagal' : 'Upload gagal',
+                html: (ok > 0 ? ok + ' file berhasil diupload, ' : '') + gagal + ' file gagal.<br>'
+                    + 'Keterangannya ada di daftar file. Perbaiki atau hapus file yang gagal, lalu klik Upload lagi.'
+            });
         }
-    });
+    };
 
+    kirim(0);
 }
 
 function loadFile(id){
@@ -1007,10 +1162,59 @@ function loadFile(id){
         data: {id_h:id},
         success: function(res){
             $('#list_file_upload').html(res);
+            $('#mu_jml_simpan').text($('#list_file_upload .file-item-clean').length);
+        },
+        error: function(){
+            $('#list_file_upload').html('<div class="mu-kosong">Daftar dokumen gagal dimuat</div>');
         }
     });
 
 }
+
+$(document).on('change', '#fileUpload', function(){
+    muTambah(this.files);
+    $(this).val('');      // supaya file yang sama bisa dipilih lagi
+});
+$(document).on('dragenter dragover', '#mu_drop', function(e){
+    e.preventDefault();
+    e.stopPropagation();
+    if (!muSedangUpload) { $(this).addClass('mu-drop-aktif'); }
+});
+$(document).on('dragleave dragend', '#mu_drop', function(){
+    $(this).removeClass('mu-drop-aktif');
+});
+$(document).on('drop', '#mu_drop', function(e){
+    e.preventDefault();
+    e.stopPropagation();
+    $(this).removeClass('mu-drop-aktif');
+    var dt = e.originalEvent.dataTransfer;
+    if (dt && dt.files) { muTambah(dt.files); }
+});
+// file yang dilepas di luar area pilih file jangan sampai membuka PDF di tab ini
+$(document).on('dragover drop', '#modalUpload', function(e){
+    e.preventDefault();
+});
+$(document).on('click', '#mu_drop', function(e){
+    if (muSedangUpload) { e.preventDefault(); }
+});
+$(document).on('click', '.mu-item-hapus', function(){
+    if (muSedangUpload) { return; }
+    muAntrian.splice(parseInt($(this).attr('data-i'), 10), 1);
+    muRender();
+});
+$(document).on('click', '#mu_hapus_semua', function(e){
+    e.preventDefault();
+    if (muSedangUpload) { return; }
+    muAntrian = [];
+    $('#mu_tolak').hide().empty();
+    muRender();
+});
+$(document).on('hide.bs.modal', '#modalUpload', function(e){
+    if (muSedangUpload && e.target === this) { return false; }    // tunggu upload selesai
+});
+$(document).on('hidden.bs.modal', '#modalUpload', function(e){
+    if (muAdaTersimpan && e.target === this) { location.reload(); }  // jumlah lampiran di daftar memo ikut berubah
+});
 
 $(document).on('click', '.btn-cancel-file', function(e){
     e.preventDefault();
