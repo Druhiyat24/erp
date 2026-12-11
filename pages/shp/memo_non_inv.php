@@ -197,7 +197,7 @@ $rscomp = mysql_fetch_array(mysql_query("select * from mastercompany"));
 $st_company = $rscomp["status_company"];
 $logo_company = $rscomp["logo_company"];
 
-/* fungsi lampiran memo: ikon, nama file, aturan upload (hanya PDF) */
+/* fungsi lampiran memo: ikon, nama file, aturan upload (hanya PDF & Excel) */
 include_once __DIR__ . "/memo_upload_fungsi.php";
 ?>
 <?php
@@ -393,7 +393,7 @@ if ($mod == "memo_list_non_inv") {
             data-id="<?php echo (int) $data['id_h']; ?>"
             data-memo="<?php echo htmlspecialchars($data['nm_memo'], ENT_QUOTES); ?>"
             class="btn btn-sm btn-success" 
-            title="Upload Dokumen (PDF)">
+            title="Upload Dokumen (PDF / Excel)">
         <i class="fa fa-upload"></i>
     </button>
 

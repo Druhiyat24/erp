@@ -934,9 +934,9 @@ $('#btnCancelAll').on('click', function(){
 
 
 // ===== UPLOAD DOKUMEN MEMO (modal #modalUpload di memo_upload_modal.php) =====
-// Hanya PDF, bisa pilih / tarik banyak file sekaligus. File dikirim ke upload_file.php satu per satu
+// Hanya PDF dan Excel (xls, xlsx), bisa pilih / tarik banyak file sekaligus. File dikirim ke upload_file.php satu per satu
 // supaya upload banyak file tidak terpotong batas jumlah file (max_file_uploads) atau ukuran kiriman
-// (post_max_size) PHP. Server tetap memeriksa ulang setiap file (harus benar-benar PDF).
+// (post_max_size) PHP. Server tetap memeriksa ulang setiap file (isinya harus benar-benar PDF / Excel).
 var muAntrian = [];          // { file: File, status: 'siap' | 'proses' | 'ok' | 'gagal', persen, pesan }
 var muSedangUpload = false;
 var muAdaTersimpan = false;  // ada file yang berhasil diupload -> halaman dimuat ulang saat modal ditutup
@@ -950,6 +950,12 @@ function muUkuran(b){
 
 function muEsc(s){
     return $('<div>').text(s).html();
+}
+
+function muIkon(nama){
+    return /\.xlsx?$/i.test(nama)
+        ? '<span class="file-ico is-excel"><i class="fa fa-file-excel-o"></i></span>'
+        : '<span class="file-ico is-pdf"><i class="fa fa-file-pdf-o"></i></span>';
 }
 
 function muRender(){
@@ -976,7 +982,7 @@ function muRender(){
                 : '<button type="button" class="mu-item-hapus" data-i="' + i + '" title="Batalkan file ini">&times;</button>';
         }
         html += '<div class="mu-item">'
-            + '<span class="file-ico is-pdf"><i class="fa fa-file-pdf-o"></i></span>'
+            + muIkon(it.file.name)
             + '<div class="mu-item-meta">'
             +   '<span class="mu-item-nama" title="' + muEsc(it.file.name) + '">' + muEsc(it.file.name) + '</span>'
             +   '<span class="mu-item-sub">' + muUkuran(it.file.size) + ' &middot; ' + ket + '</span>' + bar
@@ -1001,7 +1007,7 @@ function muRender(){
 
     var info;
     if (muSedangUpload)        { info = 'Jangan tutup halaman sampai upload selesai'; }
-    else if (perluUpload > 0)  { info = perluUpload + ' file PDF siap diupload'; }
+    else if (perluUpload > 0)  { info = perluUpload + ' file siap diupload'; }
     else                       { info = 'Belum ada file dipilih'; }
     $('#mu_foot_info').text(info);
 }
@@ -1012,7 +1018,7 @@ function muTambah(files){
     var tolak = [];
     for (var i = 0; i < files.length; i++) {
         var f = files[i];
-        if (!/\.pdf$/i.test($.trim(f.name))) { tolak.push(muEsc(f.name) + ' &mdash; bukan file PDF'); continue; }
+        if (!/\.(pdf|xlsx?)$/i.test($.trim(f.name))) { tolak.push(muEsc(f.name) + ' &mdash; bukan file PDF / Excel'); continue; }
         if (f.size == 0) { tolak.push(muEsc(f.name) + ' &mdash; file kosong'); continue; }
         if (maks > 0 && f.size > maks) {
             tolak.push(muEsc(f.name) + ' &mdash; ' + muUkuran(f.size) + ', melebihi batas ' + muUkuran(maks) + ' per file');
@@ -1026,7 +1032,7 @@ function muTambah(files){
     }
     if (tolak.length > 0) {
         $('#mu_tolak').html('<button type="button" class="close" onclick="$(\'#mu_tolak\').hide();">&times;</button>'
-            + '<i class="fa fa-exclamation-triangle"></i> <b>' + tolak.length + ' file tidak ditambahkan.</b> Hanya file PDF yang boleh diupload.'
+            + '<i class="fa fa-exclamation-triangle"></i> <b>' + tolak.length + ' file tidak ditambahkan.</b> Hanya file PDF atau Excel (xls, xlsx) yang boleh diupload.'
             + '<ul><li>' + tolak.join('</li><li>') + '</li></ul>').show();
     } else {
         $('#mu_tolak').hide().empty();
@@ -1055,7 +1061,7 @@ function uploadFile(){
     var daftar = [];
     $.each(muAntrian, function(i, it){ if (it.status == 'siap' || it.status == 'gagal') { daftar.push(it); } });
     if (daftar.length == 0) {
-        Swal.fire({ icon: 'info', title: 'Belum ada file', text: 'Pilih atau tarik file PDF terlebih dahulu.' });
+        Swal.fire({ icon: 'info', title: 'Belum ada file', text: 'Pilih atau tarik file PDF / Excel terlebih dahulu.' });
         return;
     }
 
@@ -1137,7 +1143,7 @@ function uploadFile(){
             Swal.fire({
                 icon: 'success',
                 title: 'Berhasil!',
-                text: ok + ' file PDF berhasil diupload'
+                text: ok + ' file berhasil diupload'
             }).then(function(){
                 location.reload();
             });
@@ -1190,7 +1196,7 @@ $(document).on('drop', '#mu_drop', function(e){
     var dt = e.originalEvent.dataTransfer;
     if (dt && dt.files) { muTambah(dt.files); }
 });
-// file yang dilepas di luar area pilih file jangan sampai membuka PDF di tab ini
+// file yang dilepas di luar area pilih file jangan sampai membuka file itu di tab ini
 $(document).on('dragover drop', '#modalUpload', function(e){
     e.preventDefault();
 });

@@ -5,7 +5,7 @@ include_once __DIR__ . "/memo_upload_fungsi.php";
 session_start();
 
 // Upload lampiran memo dari modal Upload Dokumen (memo invoice & non invoice).
-// Hanya PDF (aturan di memo_upload_fungsi.php). Modal mengirim file satu per satu, tapi
+// Hanya PDF dan Excel xls/xlsx (aturan di memo_upload_fungsi.php). Modal mengirim file satu per satu, tapi
 // beberapa file dalam satu kiriman (file[]) juga diterima.
 // Jawaban: "OK" kalau semua file tersimpan. Selain itu pesan penolakan per baris
 // ("<nama file>: <alasan>") dan tidak ada satu file pun yang disimpan.
@@ -36,7 +36,7 @@ if (!$cek || mysqli_num_rows($cek) == 0) {
 }
 
 if (!isset($_FILES['file']) || !is_array($_FILES['file']['name']) || count($_FILES['file']['name']) == 0) {
-    memo_upload_selesai("Belum ada file PDF yang dipilih.");
+    memo_upload_selesai("Belum ada file yang dipilih.");
 }
 
 // 1. cek semua file dulu; satu saja ditolak, tidak ada yang disimpan

@@ -1,5 +1,5 @@
 <?php
-// Modal Upload Dokumen memo (memo invoice & non invoice). Hanya PDF, bisa banyak file sekaligus.
+// Modal Upload Dokumen memo (memo invoice & non invoice). Hanya PDF dan Excel (xls, xlsx), bisa banyak file sekaligus.
 // Script-nya di index.php (openUploadModal, uploadFile, loadFile) karena jQuery dimuat setelah konten.
 // Baris dokumen tersimpan memakai kelas .file-item-clean dari CSS di memo.php / memo_non_inv.php.
 include_once __DIR__ . "/memo_upload_fungsi.php";
@@ -84,6 +84,8 @@ $mu_batas = memo_upload_batas_byte();
     font-size: 26px;
     margin-bottom: 8px;
 }
+#modalUpload .mu-drop-ico + .mu-drop-ico { margin-left: 8px; }
+#modalUpload .mu-drop-ico.mu-excel { background: #dcfce7; color: #16a34a; }
 #modalUpload .mu-drop-judul { display: block; font-size: 15px; font-weight: 600; color: #1e293b; }
 #modalUpload .mu-drop-atau { display: block; font-size: 13px; color: #64748b; margin-top: 2px; }
 #modalUpload .mu-drop-atau b { color: #5B57A6; }
@@ -217,16 +219,16 @@ $mu_batas = memo_upload_batas_byte();
 
         <form id="formUpload" enctype="multipart/form-data" onsubmit="return false;">
           <input type="hidden" name="id_h" id="id_h_upload">
-          <input type="file" id="fileUpload" class="mu-input" multiple accept=".pdf,application/pdf">
+          <input type="file" id="fileUpload" class="mu-input" multiple accept=".pdf,.xls,.xlsx,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
         </form>
 
         <!-- AREA PILIH / TARIK FILE -->
         <label for="fileUpload" class="mu-drop" id="mu_drop">
-          <span class="mu-drop-ico"><i class="fa fa-file-pdf-o"></i></span>
-          <span class="mu-drop-judul">Tarik &amp; lepas file PDF di sini</span>
+          <span class="mu-drop-ico"><i class="fa fa-file-pdf-o"></i></span><span class="mu-drop-ico mu-excel"><i class="fa fa-file-excel-o"></i></span>
+          <span class="mu-drop-judul">Tarik &amp; lepas file PDF atau Excel di sini</span>
           <span class="mu-drop-atau">atau <b>klik untuk memilih file</b></span>
           <span class="mu-drop-info">
-            <span class="mu-chip"><i class="fa fa-file-pdf-o"></i> Hanya PDF</span>
+            <span class="mu-chip"><i class="fa fa-check-circle"></i> Hanya PDF &amp; Excel (xls, xlsx)</span>
             <span class="mu-chip"><i class="fa fa-files-o"></i> Bisa banyak file sekaligus</span>
             <?php if ($mu_batas > 0) { ?>
             <span class="mu-chip">Maks <?php echo memo_upload_format_ukuran($mu_batas); ?> per file</span>
