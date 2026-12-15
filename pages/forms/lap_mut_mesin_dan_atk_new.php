@@ -235,10 +235,10 @@ union all
     where tgl_periode = '2023-12-31'
 ), 
 saldo_awal as (
-select 
+select
 id_item,
-description,
 goods_code,
+description,
 itemdesc,
 sum(qty_sa) + sum(qty_in) - sum(qty_out) qty_sa,
 '0' qty_in,
