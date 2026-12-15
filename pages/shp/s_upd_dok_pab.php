@@ -116,6 +116,15 @@ if (flookup("max(".$tbl."date_ori)",$tbl,"$fld='$trx_no'")!="")
 $knit = sinkron_pabean_knitting($tbl, $no_int, $txtjenis_dok, $txtnomor_aju, $txttanggal_aju, $txtnomor_daftar, $txttanggal_daftar, $tgl_dok_knit);
 if ($knit['status']=="ok") { insert_log("X".$knit['log'],$user); }
 else if ($knit['status']=="gagal") { insert_log("X[knitting] gagal sinkron $no_int: ".$knit['pesan'],$user); }
+// SJ yang tanggalnya pernah disesuaikan ke Tgl. Daftar ($tgl_dok_knit = tgl SJ sekarang): tanggal SJ di invoice exim / AR
+// dan jurnal invoice yang sudah dibuat dari SJ itu ikut dimajukan. Dijalankan juga saat simpan ulang, jadi invoice yang
+// dibuat sebelum tanggal SJ disesuaikan ikut terkejar.
+$inv_sj = array('ubah'=>array(), 'tutup'=>array(), 'gagal'=>array());
+if ($tbl=="bppb" && $tgl_dok_knit!="")
+{	include_once 'sinkron_invoice_sj.php';
+	$inv_sj = sinkron_tgl_invoice_sj($trx_no, $no_int, $tgl_dok_knit, $user);
+	foreach ($inv_sj['gagal'] as $k => $v) { insert_log("X[invoice] gagal sesuaikan tgl SJ $trx_no di $k: $v",$user); }
+}
 if($txtjenis_dok=="BC 2.3")
 {	$cek=flookup("bcno","detail_bm","jenis_dok='$txtjenis_dok' 
 		and bcno='$txtnomor_daftar' and bcdate='".fd($txttanggal_daftar)."'");
@@ -145,6 +154,21 @@ if ($knit['status']=="ok" && $knit['ubah']>0)
 else if ($knit['status']=="gagal")
 {	$info .= "<br><span style='color:#c0392b; font-size:15px'>Catatan: data pabean belum tersinkron ke program knitting ("
 		.htmlspecialchars($knit['pesan'], ENT_QUOTES)."), silakan hubungi IT.</span>";
+}
+if (count($inv_sj['ubah'])>0)
+{	$info .= "<br>Tanggal SJ di invoice <b>".htmlspecialchars(implode(", ", $inv_sj['ubah']), ENT_QUOTES)."</b>"
+		." (invoice exim / AR dan jurnalnya) ikut disesuaikan menjadi <b style='white-space:nowrap'>".fd_view($tgl_dok_knit)."</b>.";
+}
+if (count($inv_sj['tutup'])>0)
+{	$tutup = array();
+	foreach ($inv_sj['tutup'] as $k => $v) { $tutup[] = "$k (periode $v)"; }
+	$info .= "<br><span style='color:#c0392b; font-size:15px'>Catatan: tanggal di invoice "
+		.htmlspecialchars(implode(", ", $tutup), ENT_QUOTES)." tidak ikut disesuaikan karena periodenya sudah closing,"
+		." silakan hubungi finance.</span>";
+}
+if (count($inv_sj['gagal'])>0)
+{	$info .= "<br><span style='color:#c0392b; font-size:15px'>Catatan: tanggal di invoice "
+		.htmlspecialchars(implode(", ", array_keys($inv_sj['gagal'])), ENT_QUOTES)." gagal disesuaikan, silakan hubungi IT.</span>";
 }
 echo "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Update Dokumen Pabean</title>
 <script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script></head>

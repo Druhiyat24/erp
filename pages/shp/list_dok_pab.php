@@ -63,7 +63,8 @@ $logo_company=$rscomp["logo_company"];
   function konfirmasiUbahTgl(jenis, tgtrx, tgpen)
   { var tgl = function(s) { return '<b style="white-space:nowrap">' + escHtml(tampilTgl(s)) + '</b>'; };
     var pesan = 'Tanggal ' + jenis + ' ' + tgl(tgtrx) + ' lebih awal dari Tanggal Daftar ' + tgl(tgpen) + '.'
-      + '<br>Tanggal ' + jenis + ' akan disesuaikan menjadi ' + tgl(tgpen) + '.';
+      + '<br>Tanggal ' + jenis + ' akan disesuaikan menjadi ' + tgl(tgpen) + '.'
+      + (jenis == 'BPPB' ? '<br>Kalau SJ ini sudah dibuat invoice exim / invoice AR / jurnal, tanggalnya ikut disesuaikan.' : '');
     var lanjut = function()
     { var h = document.createElement('input');
       h.type = 'hidden'; h.name = 'konfirm_ubah_tgl'; h.value = 'Y';
