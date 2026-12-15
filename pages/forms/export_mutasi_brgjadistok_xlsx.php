@@ -98,7 +98,7 @@ if (!$fh) { xlsx_mutfg_gagal('Tidak bisa membuat file sementara.'); }
 $kolom = array(
 	array('NO.', 'n', 7), array('NO WS', 's', 18), array('STYLE', 's', 30), array('ID SO DET', 'n', 11),
 	array('PRODUCT GROUP', 's', 16), array('PRODUCT ITEM', 's', 22), array('COLOR', 's', 22), array('SIZE', 's', 8),
-	array('GRADE', 's', 8), array('LOKASI', 's', 12), array('NO CARTON', 's', 11), array('SALDO AWAL', 'n', 12),
+	array('DEST', 's', 12), array('SALDO AWAL', 'n', 12),
 	array('PENERIMAAN (IN)', 'n', 14), array('KELUAR (OUT)', 'n', 13), array('SALDO AKHIR', 'n', 13),
 );
 $n_kol = count($kolom);
@@ -139,9 +139,7 @@ while ($x = mysql_fetch_assoc($rs))
 		array($x['product_item'], 's', 0),
 		array($x['color'], 's', 0),
 		array($x['size'], 's', 0),
-		array($x['grade'], 's', 0),
-		array($x['lokasi'], 's', 0),
-		array($x['no_carton'], 's', 0),
+		array($x['dest'], 's', 0),
 		array($x['qty_awal'], 'n', 0),
 		array($x['qty_in'], 'n', 0),
 		array($x['qty_out'], 'n', 0),

@@ -59,6 +59,7 @@ echo "</script>";
             <th>No</th>
             <th>Id Item</th>
             <th>Kode Barang</th>
+            <th>Kategori</th>
             <th>Nama Barang</th>
             <th>Saldo Awal</th>
             <th>Penerimaan</th>
@@ -199,6 +200,7 @@ union all
 saldo_awal as (
 select 
 id_item,
+description,
 goods_code,
 itemdesc,
 sum(qty_sa) + sum(qty_in) - sum(qty_out) qty_sa,
@@ -207,18 +209,18 @@ sum(qty_sa) + sum(qty_in) - sum(qty_out) qty_sa,
 unit 
 from
   (
-  select a.id_item,mi.goods_code,mi.itemdesc, qty as qty_sa, '0' qty_in, '0' qty_out, unit from whs_sa_asset a 
+  select a.id_item,mi.goods_code, mc.description, mi.itemdesc, qty as qty_sa, '0' qty_in, '0' qty_out, unit from whs_sa_asset a 
   inner join masteritem mi on a.id_item = mi.id_item
   left join mapping_category mc on mi.n_code_category = mc.n_id
   where tgl_periode = '2023-12-31'  and (tipe_item = 'ASSET' or mi.n_code_category = '6')
   union all
-  select mi.id_item, mi.goods_code, mi.itemdesc, '0' qty_sa,sum(bpb.qty) qty_in,'0' qty_out, bpb.unit from bpb 
+  select mi.id_item, mi.goods_code, mc.description, mi.itemdesc, '0' qty_sa,sum(bpb.qty) qty_in,'0' qty_out, bpb.unit from bpb 
   inner join masteritem mi on bpb.id_item = mi.id_item
   inner join mapping_category mc on mi.n_code_category = mc.n_id
   where bpbdate > '2023-12-31' and bpbdate < '$fromcri' and (tipe_item = 'ASSET' or mi.n_code_category = '6') and non_aktif = 'N' and bpb.bpbno  not like '%FG%' and jenis_dok <> 'INHOUSE'
   group by mi.id_item, unit
   union all
-  select mi.id_item, mi.goods_code, mi.itemdesc, '0' qty_sa,'0' qty_in,sum(bppb.qty) qty_out, bppb.unit from bppb 
+  select mi.id_item, mi.goods_code, mc.description, mi.itemdesc, '0' qty_sa,'0' qty_in,sum(bppb.qty) qty_out, bppb.unit from bppb 
   inner join masteritem mi on bppb.id_item = mi.id_item
   inner join mapping_category mc on mi.n_code_category = mc.n_id
   where bppbdate > '2023-12-31' and bppbdate < '$fromcri' and (tipe_item = 'ASSET' or mi.n_code_category = '6') and non_aktif = 'N' and bppb.bppbno  not like '%FG%' and jenis_dok <> 'INHOUSE'
@@ -230,6 +232,7 @@ trx as (
 select
 id_item,
 goods_code,
+description,
 itemdesc,
 '0' qty_sa,
 sum(qty_in) qty_in,
@@ -237,13 +240,13 @@ sum(qty_out) qty_out,
 unit
 from
 (
-  select mi.id_item, mi.goods_code, mi.itemdesc, '0' qty_sa,sum(bpb.qty) qty_in,'0' qty_out, bpb.unit from bpb 
+  select mi.id_item, mi.goods_code, mc.description, mi.itemdesc, '0' qty_sa,sum(bpb.qty) qty_in,'0' qty_out, bpb.unit from bpb 
   inner join masteritem mi on bpb.id_item = mi.id_item
   inner join mapping_category mc on mi.n_code_category = mc.n_id
   where bpbdate >= '$fromcri' and bpbdate <= '$tocri' and (tipe_item = 'ASSET' or mi.n_code_category = '6') and non_aktif = 'N' and bpb.bpbno  not like '%FG%' and jenis_dok <> 'INHOUSE'
   group by mi.id_item, unit
 union all
-  select mi.id_item, mi.goods_code, mi.itemdesc, '0' qty_sa,'0' qty_in,sum(bppb.qty) qty_out, bppb.unit from bppb 
+  select mi.id_item, mi.goods_code, mc.description, mi.itemdesc, '0' qty_sa,'0' qty_in,sum(bppb.qty) qty_out, bppb.unit from bppb 
   inner join masteritem mi on bppb.id_item = mi.id_item
   inner join mapping_category mc on mi.n_code_category = mc.n_id
   where bppbdate >= '$fromcri' and bppbdate <= '$tocri' and (tipe_item = 'ASSET' or mi.n_code_category = '6') and non_aktif = 'N' and bppb.bppbno  not like '%FG%' and jenis_dok <> 'INHOUSE'
@@ -255,6 +258,7 @@ mutasi as (
 select
 id_item,
 goods_code as kode_brg,
+description as kategori,
 itemdesc as nama_brg,
 sum(qty_sa) saldo_awal,
 sum(qty_in) qtyrcv,
@@ -310,6 +314,7 @@ order by kode_brg asc
         echo "<td>$no</td>";
         echo "<td>$data[id_item]</td>";
         echo "<td>$data[kode_brg]</td>";
+        echo "<td>$data[kategori]</td>";
         echo "<td>$data[nama_brg]</td>";
         echo "<td>$data[saldo_awal]</td>";
         echo "<td>$data[qtyrcv]</td>";

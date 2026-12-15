@@ -128,9 +128,7 @@ insert_log($sql,$user);
 			echo "<th>PRODUCT ITEM</th>";
 			echo "<th>COLOR</th>";
 			echo "<th>SIZE</th>";
-			echo "<th>GRADE</th>";
-			echo "<th>LOKASI</th>";
-			echo "<th>NO CARTON</th>";
+			echo "<th>DEST</th>";
 			echo "<th>SALDO AWAL</th>";
 			echo "<th>PENERIMAAN (IN)</th>";
 			echo "<th>KELUAR (OUT)</th>";
@@ -164,9 +162,7 @@ document.addEventListener('DOMContentLoaded', function () {
 			{ data: 'product_item' },
 			{ data: 'color' },
 			{ data: 'size' },
-			{ data: 'grade' },
-			{ data: 'lokasi' },
-			{ data: 'no_carton' },
+			{ data: 'dest' },
 			{ data: 'qty_awal' },
 			{ data: 'qty_in' },
 			{ data: 'qty_out' },
@@ -196,9 +192,7 @@ while ($rs_mut AND $x = mysql_fetch_assoc($rs_mut))
       <td><?php  echo($x['product_item']);?></td>
       <td><?php  echo($x['color']);?></td>
       <td><?php  echo($x['size']);?></td>
-      <td><?php  echo($x['grade']);?></td>
-      <td><?php  echo($x['lokasi']);?></td>
-      <td><?php  echo($x['no_carton']);?></td>
+      <td><?php  echo($x['dest']);?></td>
       <td><?php  echo round($x['qty_awal'], 2);?></td>
       <td><?php  echo round($x['qty_in'], 2);?></td>
       <td><?php  echo round($x['qty_out'], 2);?></td>

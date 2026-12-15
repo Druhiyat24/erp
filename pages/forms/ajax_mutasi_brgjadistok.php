@@ -34,7 +34,7 @@ if ($cari != "")
 {
 	$cari = mysql_real_escape_string($cari);
 	$kondisi = array();
-	foreach (array('ws', 'styleno', 'id_so_det', 'product_group', 'product_item', 'color', 'size', 'grade', 'lokasi', 'no_carton') as $kolom)
+	foreach (array('ws', 'styleno', 'id_so_det', 'product_group', 'product_item', 'color', 'size', 'dest') as $kolom)
 	{	$kondisi[] = "a.$kolom like '%$cari%'"; }
 	$where = "where (" . implode(" or ", $kondisi) . ")";
 }
@@ -58,9 +58,7 @@ while ($x = mysql_fetch_assoc($rs))
 		'product_item' => $x['product_item'],
 		'color' => $x['color'],
 		'size' => $x['size'],
-		'grade' => $x['grade'],
-		'lokasi' => $x['lokasi'],
-		'no_carton' => $x['no_carton'],
+		'dest' => $x['dest'],
 		'qty_awal' => round($x['qty_awal'], 2),
 		'qty_in' => round($x['qty_in'], 2),
 		'qty_out' => round($x['qty_out'], 2),

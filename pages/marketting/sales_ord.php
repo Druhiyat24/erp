@@ -689,24 +689,6 @@ table a:hover i {
     border-color: var(--sl-border) !important;
 }
 
-/* === ANIMATIONS (subtle & gentle) === */
-@keyframes slFadeInUp {
-    from { opacity: 0; transform: translateY(14px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-@keyframes slFadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-@keyframes slSlideInLeft {
-    from { opacity: 0; transform: translateX(-12px); }
-    to { opacity: 1; transform: translateX(0); }
-}
-@keyframes slModalIn {
-    from { opacity: 0; transform: scale(0.97) translateY(-6px); }
-    to { opacity: 1; transform: scale(1) translateY(0); }
-}
-
 /* Staggered animation for form groups */
 .form-group:nth-child(1) { animation-delay: 0.04s; }
 .form-group:nth-child(2) { animation-delay: 0.08s; }
@@ -1124,14 +1106,24 @@ table a:hover i {
 		    <option value="N" <?php if($pilih_status=="N") echo "selected"; ?>>Open</option>
 		</select>
       </div>      
-      <div class='col-md-3'>
+      <div class='col-md-6'>
           <div>
           <br>
               <button type='submit' name='submitfilter' class='btn btn-primary'>Tampilkan</button>
               <?php
 				echo "<a href='export_list_so.php?from=$tglsoawal&to=$tglsoakhir&status=$pilih_status&dest=excel' class='btn btn-success'>
 				<i class='fa fa-file-excel-o'></i> Export Excel</a>";
-				?>	            
+				?>
+	            <?php if ($access_close_order == 1) { ?>
+				<button type="button" id="btn_bulk_close" class="btn btn-warning" disabled>
+				<i class="fa fa-lock"></i> Close Selected (<span id="count_selected">0</span>)
+				</button>
+				<?php } ?>
+				<?php if ($access_close_order == 1) { ?>
+				<button type="button" id="btn_bulk_open" class="btn btn-info" disabled>
+				<i class="fa fa-unlock"></i> Open Selected (<span id="count_open_selected">0</span>)
+				</button>
+				<?php } ?>
           </div>         
       </div>
 
@@ -1149,6 +1141,7 @@ table a:hover i {
         <?php if ($mod=="12v") { ?>
           <th>..</th>
         <?php } ?>
+		<th><input type="checkbox" id="check_all_so"></th>
         <th>SO #</th>
         <th>Buyer PO</th>
         <th>WS #</th>
@@ -1199,7 +1192,16 @@ table a:hover i {
           if($data['cancel_h']=="Y") { $bgcol=" style='color: red; font-weight:bold;'"; } else { $bgcol=""; }
           echo "<tr $bgcol>";
             if ($mod=="12v")
-            {echo "<td><input type ='checkbox' name ='itemchk[$id]' id='chkajax$id' class='chkclass' ></td>";} 
+            {echo "<td><input type ='checkbox' name ='itemchk[$id]' id='chkajax$id' class='chkclass' ></td>";}
+		echo "<td>";
+		if ($access_close_order == 1 && $data['cancel_h'] != "Y") {
+		if ($data['close_order'] == "Y") {
+        echo "<input type='checkbox' class='chk_open_so' value='" . htmlspecialchars($id_costing, ENT_QUOTES) . "'>";
+		} else {
+        echo "<input type='checkbox' class='chk_close_so' value='" . htmlspecialchars($id_costing, ENT_QUOTES) . "'>";
+			}
+		}
+		echo "</td>";
             echo "<td>$data[so_no]</td>";
             echo "<td>$data[buyerno]</td>";
             echo "<td>$data[kpno]</td>";
@@ -1320,6 +1322,153 @@ table a:hover i {
 <script src="http://ajax.googleapis.com/ajax/libs/jquery/1.7.1/jquery.min.js" type="text/javascript"></script>
 <script src="js/SalesOrder.js"></script>
 <script>
+// Global flag to prevent double submission
+window.isBulkSubmitting = false;
+
+function updateBulkButtons() {
+    var totalClose   = $('.chk_close_so:checked').length;
+    var totalOpen    = $('.chk_open_so:checked').length;
+
+    var countClose   = $('.chk_close_so').length;
+    var countOpen    = $('.chk_open_so').length;
+    var totalAll     = countClose + countOpen;
+    var totalChecked = totalClose + totalOpen;
+
+    $('#count_selected').text(totalClose);
+    $('#btn_bulk_close').prop('disabled', totalClose === 0);
+
+    $('#count_open_selected').text(totalOpen);
+    $('#btn_bulk_open').prop('disabled', totalOpen === 0);
+
+    $('#check_all_so').prop('checked', totalAll > 0 && totalAll === totalChecked);
+}
+
+// Select / Unselect semua baris di halaman aktif
+$(document).on('change', '#check_all_so', function() {
+    var checked = $(this).is(':checked');
+    $('.chk_close_so, .chk_open_so').prop('checked', checked);
+    updateBulkButtons();
+});
+
+// Update hitungan saat checkbox baris (close atau open) diklik
+$(document).on('change', '.chk_close_so, .chk_open_so', function() {
+    updateBulkButtons();
+});
+
+// Reset centang setiap DataTables reload / ganti halaman
+$('#id_tabel_so').on('draw.dt', function() {
+    $('#check_all_so').prop('checked', false);
+    updateBulkButtons();
+});
+
+// Eksekusi Multi Close
+$('#btn_bulk_close').off('click').on('click', function() {
+    // Prevent double submission
+    if (window.isBulkSubmitting === true) {
+        console.log('Bulk close already in progress, ignoring click');
+        return;
+    }
+    window.isBulkSubmitting = true;
+
+	var bulkToken = Date.now() + '_' + Math.random().toString(36).substring(2, 8);
+    var ids = [];
+    $('.chk_close_so:checked').each(function() {
+        ids.push($(this).val());
+    });
+
+    if (ids.length === 0) {
+        window.isBulkSubmitting = false;
+        return;
+    }
+
+    if (!confirm('Apakah Anda Yakin Close Order ' + ids.length + ' SO terpilih ?')) {
+        window.isBulkSubmitting = false;
+        return;
+    }
+
+    $.ajax({
+        url: 'd_bulk_close_order.php',
+        type: 'POST',
+        dataType: 'json',
+        data: {
+            mod: '<?php echo htmlspecialchars($mod, ENT_QUOTES); ?>',
+            ids: ids,
+			bulk_token: bulkToken
+        },
+        beforeSend: function() {
+            $('#btn_bulk_close').prop('disabled', true);
+        },
+        success: function(res) {
+            alert(res.message);
+            if (res.status === 'success') {
+                location.reload();
+            } else {
+                updateBulkButtons();
+                window.isBulkSubmitting = false;
+            }
+        },
+        error: function() {
+            alert('Terjadi kesalahan saat memproses bulk close order.');
+            updateBulkButtons();
+            window.isBulkSubmitting = false;
+        }
+    });
+});
+
+// Eksekusi Multi Open
+$('#btn_bulk_open').off('click').on('click', function() {
+    // Prevent double submission
+    if (window.isBulkSubmitting === true) {
+        console.log('Bulk open already in progress, ignoring click');
+        return;
+    }
+    window.isBulkSubmitting = true;
+
+	var bulkToken = Date.now() + '_' + Math.random().toString(36).substring(2, 8);
+    var ids = [];
+    $('.chk_open_so:checked').each(function() {
+        ids.push($(this).val());
+    });
+
+    if (ids.length === 0) {
+        window.isBulkSubmitting = false;
+        return;
+    }
+
+    if (!confirm('Apakah Anda Yakin Open Order ' + ids.length + ' SO terpilih ?')) {
+        window.isBulkSubmitting = false;
+        return;
+    }
+
+    $.ajax({
+        url: 'd_bulk_open_order.php',
+        type: 'POST',
+        dataType: 'json',
+        data: {
+            mod: '<?php echo htmlspecialchars($mod, ENT_QUOTES); ?>',
+            ids: ids,
+			bulk_token: bulkToken
+        },
+        beforeSend: function() {
+            $('#btn_bulk_open').prop('disabled', true);
+        },
+        success: function(res) {
+            alert(res.message);
+            if (res.status === 'success') {
+                location.reload();
+            } else {
+                updateBulkButtons();
+                window.isBulkSubmitting = false;
+            }
+        },
+        error: function() {
+            alert('Terjadi kesalahan saat memproses bulk open order.');
+            updateBulkButtons();
+            window.isBulkSubmitting = false;
+        }
+    });
+});
+
 	function show_modal_history(id_costing) {
 	    $('#modal_history').modal('show');
 	    

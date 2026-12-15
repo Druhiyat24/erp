@@ -5052,3 +5052,4 @@
 [13-Nov-2026 07:21:15 Europe/Berlin] PHP Fatal error:  Out of memory (allocated 1048576) (tried to allocate 1048576 bytes) in C:\xampp\htdocs\erp\pages\forms\pdfBarcode_whs_mut.php on line 3
 [13-Nov-2026 07:21:24 Europe/Berlin] PHP Fatal error:  Out of memory (allocated 1048576) (tried to allocate 1048576 bytes) in C:\xampp\htdocs\erp\pages\forms\pdfBarcode_whs_mut.php on line 3
 [13-Nov-2026 07:21:41 Europe/Berlin] PHP Fatal error:  Out of memory (allocated 1048576) (tried to allocate 1048576 bytes) in C:\xampp\htdocs\erp\pages\forms\pdfBarcode_whs_mut.php on line 3
+[01-Dec-2026 10:18:04 Europe/Berlin] PHP Fatal error:  Out of memory (allocated 786432) (tried to allocate 524288 bytes) in C:\xampp\htdocs\erp\pages\forms\pdfBarcode_whs.php on line 3
