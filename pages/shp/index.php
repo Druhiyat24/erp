@@ -306,19 +306,39 @@ $(document).ready(function() {
     jenisDok = jenisDok.replace(/\./g, ''); // Menghapus semua titik (.)
   }
 
-// Kirim AJAX hanya jika jenisDok tidak null
-if (jenisDok !== null) {
-    // $.ajax({
-    //     url: 'getNomorPengajuan.php', // Script untuk mengambil nomor pengajuan berdasarkan jenis dokumen
-    //     method: 'GET',
-    //     data: { jenis_dok: jenisDok },
-    //     success: function(response) {
-    //         console.log(response);
-    //         $('#nomor_daftar').html(response); // Update pilihan nomor pengajuan
-    //     }
-    // });
-  } else {
-    console.warn("Elemen dengan ID 'jenis_dok' tidak ditemukan.");
+// Saat halaman update dok pabean dibuka: isi pilihan Nomor Daftar sesuai Jenis Dokumen yang tersimpan
+// (sebelumnya baru terisi setelah Jenis Dokumen diganti, jadi pertama kali dibuka kosong).
+// Nomor daftar yang sudah tersimpan tetap terpilih dan isian tanggal tidak dikosongkan.
+if (jenisDokElement && /^BC /.test(jenisDokElement.value)) {
+    var jenisAwal = jenisDokElement.value;
+    var simpanDaftar = $.trim($('#nomor_daftar').val() || '');
+    var simpanAju = $.trim($('#txtnomor_aju').val() || '');
+    $.ajax({
+        url: 'getNomorPengajuan.php',
+        method: 'GET',
+        data: { jenis_dok: jenisDok },
+        success: function(response) {
+          if ($('#jenis_dok').val() !== jenisAwal) { return; }   // jenis dokumen sudah diganti user
+          var sel = $('#nomor_daftar');
+          sel.html(response);
+          if (simpanDaftar !== '' && simpanDaftar !== '-') {
+            var pilih = sel.find('option').filter(function() { return this.value === simpanDaftar; });
+            // nomor daftar yang sama bisa muncul lebih dari sekali (beda no aju): ambil yang no aju-nya sama
+            var cocokAju = pilih.filter(function() {
+              var aju = $(this).attr('data-nomor-aju') || '';
+              return simpanAju !== '' && aju.slice(-simpanAju.length) === simpanAju;
+            });
+            if (cocokAju.length) { pilih = cocokAju; }
+            if (!pilih.length) {
+              // tidak ada di daftar (mis. data lama): tetap dipertahankan supaya tidak hilang saat simpan
+              pilih = $('<option>').val(simpanDaftar).text(simpanDaftar).attr('data-nomor-aju', simpanAju).appendTo(sel);
+            }
+            sel.find('option').prop('selected', false);
+            pilih.first().prop('selected', true);
+          }
+          sel.trigger('change.select2');   // perbarui tampilan select2 saja, isian tanggal tidak diambil ulang
+        }
+    });
   }
 
 
