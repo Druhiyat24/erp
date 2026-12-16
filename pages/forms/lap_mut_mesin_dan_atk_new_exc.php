@@ -5,7 +5,7 @@ if (isset($_SESSION['username'])) { $user=$_SESSION['username']; } else { header
 if ($mode=='exc')
 { 
   header("Content-type: application/vnd-ms-excel"); 
-  header("Content-Disposition: attachment; filename=lap_mutasi_mesin_dan_atk.xls");//ganti nama sesuai keperluan 
+  header("Content-Disposition: attachment; filename=lap_mutasi_mesin_dan_peralatan_kantor.xls");//ganti nama sesuai keperluan 
   header("Pragma: no-cache"); 
   header("Expires: 0");
 }
