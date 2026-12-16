@@ -218,6 +218,8 @@ order by kode_brg asc
 ";
 */
          // mesin sewa (kategori 6 = SEWA MESIN, umumnya tipe_item JASA) ikut dihitung
+         // mesin lama (mattype M) yang kategorinya kosong di master item tampil sebagai ASET TETAP - MESIN
+         // (hanya nama kategori di saldo awal, qty tidak berubah)
          $sql="
 WITH cek_dok as (
     select 
@@ -246,7 +248,7 @@ sum(qty_sa) + sum(qty_in) - sum(qty_out) qty_sa,
 unit 
 from
   (
-  select a.id_item,mi.goods_code, mc.description, mi.itemdesc, qty as qty_sa, '0' qty_in, '0' qty_out, unit from whs_sa_asset a 
+  select a.id_item,mi.goods_code, IFNULL(mc.description, IF(mi.mattype = 'M', 'ASET TETAP - MESIN', NULL)) description, mi.itemdesc, qty as qty_sa, '0' qty_in, '0' qty_out, unit from whs_sa_asset a
   inner join masteritem mi on a.id_item = mi.id_item
   left join mapping_category mc on mi.n_code_category = mc.n_id
   where tgl_periode = '2023-12-31'  and (tipe_item = 'ASSET' or mi.n_code_category = '6')
