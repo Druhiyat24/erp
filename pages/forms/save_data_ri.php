@@ -147,11 +147,16 @@ if (!isset($_POST['item'])) {
 	foreach ($QtyRI as $key => $value) {
 		if (is_numeric($value)) {
 			$txtqtyri = $QtyRI[$key];
-			$keysplit = explode("|", $key);
+			// key form = id_item:id_jo (lihat ajax2_ri.php view_list_sj_ri)
+			$keysplit = explode(":", $key);
 			$id_item = $keysplit[0];
 			$id_jo = $JOArr[$key];
 			if ($mode == "FG") {
 				$sqlcri = "";
+			} else if ($id_jo == "") {
+				// BPPB General id_jo-nya NULL; id_jo='' tidak pernah cocok dengan NULL
+				// sehingga satuan & supplier RI kosong
+				$sqlcri = "and ifnull(id_jo,0)=0";
 			} else {
 				$sqlcri = "and id_jo='$id_jo'";
 			}
