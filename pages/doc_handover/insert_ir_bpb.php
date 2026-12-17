@@ -20,6 +20,17 @@ $unik_code = $_REQUEST['unik_code'];
 $user = $_SESSION['username'];
 $app_date = date("Y-m-d H:i:s");
 
+// dokumen yang semua barisnya sudah ditransfer tidak dimasukkan lagi
+// (tombol Transfer terklik 2x / halaman lama belum di-refresh)
+$sqlcek = mysqli_query($conn_li,"select ifnull(sum(jml),0) jml, ifnull(sum(sisa),0) sisa from (
+	select count(*) jml, sum(ifnull(stat_trf,'')='') sisa from bpb where bpbno_int = '$no_bpb'
+	union all
+	select count(*) jml, sum(ifnull(stat_trf,'')='') sisa from bppb where bppbno_int = '$no_bpb') x");
+$rowcek = mysqli_fetch_array($sqlcek);
+if ($rowcek['jml'] > 0 && $rowcek['sisa'] == 0) {
+	mysqli_close($conn_li);
+	die('Dokumen '.$no_bpb.' sudah ditransfer');
+}
 
 $sql = mysqli_query($conn_li,"select max(no_trans) doc_number from ir_log_trans where kode_trans = 'TBPB' and unik_code = '$unik_code'");
 $row = mysqli_fetch_array($sql);
@@ -38,7 +49,8 @@ if(!$execute){
 	$sql_upt = "update bpb set stat_trf = 'Transfer' where bpbno_int = '$no_bpb'";
 	$execute_upt = mysqli_query($conn_li,$sql_upt);
 
-	$sql_upt2 = "update bppb set stat_trf = 'Transfer' where bpbno_int = '$no_bpb'";
+	// nomor dokumen keluar ada di bppbno_int (bppb tidak punya kolom bpbno_int)
+	$sql_upt2 = "update bppb set stat_trf = 'Transfer' where bppbno_int = '$no_bpb'";
 	$execute_upt2 = mysqli_query($conn_li,$sql_upt2);
 }
 
