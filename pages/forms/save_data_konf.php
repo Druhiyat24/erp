@@ -48,6 +48,15 @@ if ($nm_tbl == "bpb" && belum_nomor_daftar($nm_tbl, $txtbppbno)) {
 	exit;
 }
 
+// dokumen yang sudah tidak punya baris confirm='N' (tombol terklik 2x / halaman lama) tidak
+// diproses lagi, supaya jurnalnya tidak dobel. Daftar konfirmasi hanya menampilkan dokumen
+// confirm='N', termasuk yang dikonfirmasi ulang setelah Reverse BPB.
+if (flookup("count(*)", $nm_tbl, "$nm_fld='$txtbppbno' and confirm='N'") == 0) {
+	$_SESSION['msg'] = "XDokumen ".$txtbppbno." sudah dikonfirmasi";
+	echo "<script>window.location.href='index.php?mod=$mod&tgldt=$cridt';</script>";
+	exit;
+}
+
 
 // {	
 // 	{	

@@ -30,6 +30,10 @@ if ($mod == 'simpan') {
 			foreach ($ItemArray as $key => $value) {
 				if ($value != "") {
 					$txtbpbno 	= $BpbnoArray[$key];
+					// sudah dikonfirmasi (tombol terklik 2x / halaman lama): lewati, supaya jurnalnya tidak dobel
+					if (flookup("count(*)", "bpb", "bpbno='$txtbpbno' and confirm='N'") == 0) {
+						continue;
+					}
 					// selain INHOUSE wajib sudah ada nomor daftar, yang masih kosong tidak dikonfirmasi
 					if (belum_nomor_daftar("bpb", $txtbpbno)) {
 						$ditolak[] = flookup("bpbno_int", "bpb", "bpbno='$txtbpbno'");
@@ -73,6 +77,10 @@ if ($mod == 'simpan') {
 			foreach ($ItemArray as $key => $value) {
 				if ($value != "") {
 					$txtbppbno 	= $BppbnoArray[$key];
+					// sudah dikonfirmasi (tombol terklik 2x / halaman lama): lewati, supaya jurnalnya tidak dobel
+					if (flookup("count(*)", "bppb", "bppbno='$txtbppbno' and confirm='N'") == 0) {
+						continue;
+					}
 					$sql = "update bppb set confirm_by='$user',confirm='Y',confirm_date='$dateinput' 
 					where bppbno='$txtbppbno'";
 					insert_log($sql, $user);
