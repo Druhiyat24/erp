@@ -222,7 +222,10 @@ if($row['is_po']  == 'N' ){
 						</a>";                                 
 		$button .="<a href='pdfPO_Draft.php?id=$row[id]'
                   data-toggle='tooltip' title='Preview'><i class='fa fa-print'></i>
-                </a>";				
+                </a>";
+		$button .="<a href='javascript:void(0)' onclick='historyPenerimaan($row[id],\"N\")'
+                  data-toggle='tooltip' title='History Penerimaan'><i class='fa fa-history'></i>
+                </a>";
 		}
 	
 				  
@@ -243,8 +246,11 @@ if($row['is_po']  == 'N' ){
 				$button .="<a href='pdfPO.php?id=$row[id]'
 		
 						data-toggle='tooltip' title='Preview'><i class='fa fa-print'></i>
-		
-						</a>";		
+
+						</a>";
+				$button .="<a href='javascript:void(0)' onclick='historyPenerimaan($row[id],\"Y\")'
+						data-toggle='tooltip' title='History Penerimaan'><i class='fa fa-history'></i>
+						</a>";
 			}else{
 				if($row['c_id_po'] > 0){
 					$button .="<a href='?mod=3e&id=$row[id]'

@@ -1197,6 +1197,87 @@ if ($mod=="3L") {
 
 <script src="js/po.js"></script>
 
+<style>
+  #modalHistoryPenerimaan .modal-dialog { width: 94%; max-width: 1500px; margin-top: 20px; }
+  #modalHistoryPenerimaan .modal-content { border-radius: 6px; overflow: hidden; }
+  #modalHistoryPenerimaan .modal-header { background: #3c8dbc; color: #fff; padding: 12px 18px; }
+  #modalHistoryPenerimaan .modal-header .close { color: #fff; opacity: .85; text-shadow: none; }
+  #modalHistoryPenerimaan .modal-title { font-weight: 600; }
+  #modalHistoryPenerimaan .modal-title .fa-history { margin-right: 6px; }
+  #hpTitlePo { margin-top: 6px; }
+  #hpTitlePo .hp-po { font-size: 12px; font-weight: 600; background: rgba(255,255,255,.2); padding: 3px 8px; }
+  #hpTitlePo .hp-sub { color: #e6f1f8; margin-left: 6px; }
+  #modalHistoryPenerimaan .modal-body { background: #f4f6f9; padding: 14px 18px; font-size: 9pt; }
+  .hp-loading { text-align: center; color: #777; padding: 40px 0; }
+  .hp-loading div { margin-top: 8px; }
+  .hp-sum { background: #fff; border: 1px solid #e3e6ea; border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; }
+  .hp-sum-unit { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; margin-bottom: 6px; }
+  .hp-cards { display: flex; flex-wrap: wrap; gap: 8px; }
+  .hp-card { flex: 1 1 130px; border-left: 4px solid #999; background: #fafbfc; border-radius: 4px; padding: 6px 10px; }
+  .hp-card span { display: block; font-size: 11px; color: #777; }
+  .hp-card b { font-size: 17px; color: #333; }
+  .hp-card.hp-blue { border-color: #3c8dbc; }
+  .hp-card.hp-green { border-color: #00a65a; } .hp-card.hp-green b { color: #00a65a; }
+  .hp-card.hp-red { border-color: #dd4b39; } .hp-card.hp-red b { color: #dd4b39; }
+  .hp-card.hp-orange { border-color: #f39c12; } .hp-card.hp-orange b { color: #e08e0b; }
+  .hp-progress { height: 8px; margin: 10px 0 2px; border-radius: 4px; box-shadow: none; background: #e9ecef; }
+  .hp-pct { font-size: 11px; color: #777; }
+  .hp-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: #fff; border: 1px solid #e3e6ea; border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; }
+  .hp-filter .form-control { width: auto; }
+  .hp-filter .hp-f-search { flex: 1 1 260px; }
+  .hp-filter .hp-f-search .form-control { width: 100%; }
+  .hp-filter #hpItem { max-width: 260px; }
+  .hp-sep { color: #888; }
+  .hp-count { color: #777; margin: 4px 2px 6px; }
+  .hp-table-wrap { background: #fff; border: 1px solid #e3e6ea; border-radius: 6px; max-height: 52vh; overflow: auto; }
+  .hp-table { margin: 0; }
+  .hp-table thead th { position: sticky; top: 0; background: #f0f3f6; border-bottom: 2px solid #d6dbe0 !important; white-space: nowrap; z-index: 1; }
+  .hp-table tfoot td { position: sticky; bottom: 0; background: #f0f3f6; font-weight: 700; border-top: 2px solid #d6dbe0 !important; }
+  .hp-table td { vertical-align: middle !important; }
+  .hp-table tr.hp-newbpb td { border-top: 2px solid #d6dbe0; }
+  .hp-nowrap { white-space: nowrap; }
+  .hp-good { color: #00a65a; font-weight: 600; }
+  .hp-reject { color: #dd4b39; font-weight: 700; }
+  .hp-empty { padding: 25px !important; }
+  .hp-bar-good { background: #0aac23; }
+  .hp-bar-reject { background: #dc3c3d; }
+  .hp-tabs { margin-top: 4px; border-bottom-color: #d6dbe0; }
+  .hp-tabs > li > a { color: #555; padding: 7px 14px; }
+  .hp-tabs > li.active > a, .hp-tabs > li.active > a:hover { background: #fff; color: #3c8dbc; font-weight: 600; }
+  .hp-pane { background: #fff; border: 1px solid #d6dbe0; border-top: 0; border-radius: 0 0 6px 6px; padding: 8px; }
+  .hp-pane .hp-filter { border: 0; padding: 2px 0 6px; margin: 0; }
+  .hp-legend { margin-left: auto; color: #666; white-space: nowrap; }
+  .hp-legend span { margin-left: 10px; }
+  .hp-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .hp-sw-good, .hp-seg-good { background: #0aac23; }
+  .hp-sw-reject, .hp-seg-reject { background: #dc3c3d; }
+  .hp-sw-saldo { background: #e3e7ec; }
+  .hp-bar { display: flex; gap: 2px; height: 10px; background: #e3e7ec; border-radius: 4px; overflow: hidden; min-width: 140px; }
+  .hp-seg { display: block; height: 100%; min-width: 2px; }
+  .hp-rk tbody tr:hover td { background: #f5f9fc; }
+  .hp-item { font-weight: 600; color: #333; }
+  .hp-mini { font-size: 11px; color: #888; }
+  .hp-saldo { color: #c87f0a; font-weight: 700; }
+</style>
+
+<div class="modal fade" id="modalHistoryPenerimaan" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+        <h4 class="modal-title"><i class="fa fa-history"></i>History Penerimaan Barang</h4>
+        <div id="hpTitlePo"></div>
+      </div>
+      <div class="modal-body" id="bodyHistoryPenerimaan"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" data-dismiss="modal">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/historyPenerimaanPO.js?v=6"></script>
+
 <?php } else if (($mod=="3" or $mod=="3e") and $id_po!="") { ?>
 
 <div class="box">
