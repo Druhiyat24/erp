@@ -279,6 +279,9 @@ group by id_item, unit
 select m.*, jenis_dok_list from mutasi m
 left join 
 (select id_item, GROUP_CONCAT(DISTINCT jenis_dok ORDER BY jenis_dok SEPARATOR ', ') as jenis_dok_list from cek_dok group by id_item) c on m.id_item = c.id_item
+-- sementara tidak ditampilkan karena saldonya minus, masih dalam perbaikan data:
+-- 20581 BAHBAG329 MANNEQUIN, 58817 SEWMAC47 SEWA MESIN OVERDECK
+where m.id_item not in (20581, 58817)
 having jenis_dok_list is not null
 order by kode_brg asc
 ";
