@@ -822,7 +822,7 @@ $qfile = mysql_query("SELECT  a.*, REGEXP_REPLACE(file_name, '^[0-9]+_', '') AS 
 <?php }
 ?>
 <?php if ($mod == "memo_edit") {
-  $id_h = $_GET['id_h'];
+  $id_h = (int) $_GET['id_h'];
   $username =  $_SESSION['username'];
   $sql_clear_tmp  = mysql_query("delete from memo_det_tmp where user = '$user'");
   $row_cari = mysql_fetch_array($sql_clear_tmp);
@@ -847,9 +847,65 @@ $qfile = mysql_query("SELECT  a.*, REGEXP_REPLACE(file_name, '^[0-9]+_', '') AS 
   $profit_center = $datamemo['profit_center'];
   $txttgl_invoice = date('d M Y', strtotime($datamemo['tgl_invoice']));
   $txttgl_kontrabon = date('d M Y', strtotime($datamemo['tgl_kontrabon']));
+  $id_item_memo = $datamemo['id_item'];
+
+  // invoice yang sudah ada di memo ini (untuk pilihan Penjelasan Biaya Invoice)
+  $inv_memo = array();
+  $q_inv_memo = mysql_query("select id_book from memo_inv where id_h = '$id_h'");
+  while ($r_inv_memo = mysql_fetch_array($q_inv_memo)) {
+    $inv_memo[(int) $r_inv_memo['id_book']] = 1;
+  }
 
 ?>
   <script type='text/javascript'>
+    // sama dengan menu create: pilih buyer -> daftar invoice -> rincian invoice
+    function getinvoice() {
+      var id_buyer = $('#cbobuyer').val();
+      var html = $.ajax({
+        type: "POST",
+        url: 'ajax_memo.php?modeajax=view_list_invoice',
+        data: {
+          id_buyer: id_buyer
+        },
+        async: false
+      }).responseText;
+      $("#cboinv").html(html);
+      // invoice buyer lama tidak ikut tersimpan setelah buyer diganti
+      get_list_invoice();
+    };
+
+    function get_list_invoice() {
+      var id_inv = $('#cboinv').val();
+      var html = $.ajax({
+        type: "POST",
+        url: 'ajax_memo.php?modeajax=view_list_invoice_data',
+        data: {
+          id_inv: id_inv
+        },
+        async: false
+      }).responseText;
+      $("#detail_invoice").html(html);
+      $('#detail_invoice table').DataTable({
+        paging: false,
+        ordering: true,
+        info: false,
+        scrollY: "300px",
+        scrollX: true,
+        scrollCollapse: true,
+        columnDefs: [{
+          width: '20%',
+          targets: 0
+        }],
+      });
+    };
+
+    // rincian invoice yang sudah ada ditampilkan saat halaman dibuka (setelah jquery dimuat)
+    window.addEventListener('load', function() {
+      if ($('#cboinv').val()) {
+        get_list_invoice();
+      }
+    });
+
     function getsubkat() {
       var id_kat = $('#cbokat').val();
       var html = $.ajax({
@@ -973,9 +1029,9 @@ $qfile = mysql_query("SELECT  a.*, REGEXP_REPLACE(file_name, '^[0-9]+_', '') AS 
               <div class='col-md-6'>
                 <div class='form-group'>
                   <label>Keperluan Buyer :</label>
-                  <select class='form-control select2' style='width: 100%;' name='cbobuyer' id='cbobuyer'>
+                  <select class='form-control select2' style='width: 100%;' name='cbobuyer' id='cbobuyer' onchange='getinvoice()' required>
                     <?php
-                    $sql = "select a.id_supplier isi, supplier tampil from mastersupplier a where tipe_sup = 'C' and id_supplier = '$cbobuyer' order by supplier asc";
+                    $sql = "select a.id_supplier isi, supplier tampil from mastersupplier a where tipe_sup = 'C' order by supplier asc";
                     IsiCombo($sql, $cbobuyer, 'Pilih Buyer #');
                     ?>
                   </select>
@@ -1018,9 +1074,29 @@ $qfile = mysql_query("SELECT  a.*, REGEXP_REPLACE(file_name, '^[0-9]+_', '') AS 
                 </div>
               </div>
             </div>
-            <div class='form-group'>
-              <label>Dok Pendukung :</label>
-              <input type='text' class='form-control' name='dok_pendukung' required value='<?php echo $dok_pendukung; ?> ' placeholder='Masukkan Dok Pendukung'>
+            <div class='row'>
+              <div class='col-md-6'>
+                <div class='form-group'>
+                  <label>Dok Pendukung :</label>
+                  <input type='text' class='form-control' name='dok_pendukung' required value='<?php echo $dok_pendukung; ?> ' placeholder='Masukkan Dok Pendukung'>
+                </div>
+              </div>
+
+              <div class='col-md-6'>
+                <div class='form-group'>
+                  <label>Item * :</label>
+                  <select class="form-control select2" name="id_item" id="id_item" data-dropup-auto="false" data-live-search="true" required>
+                  <option disabled <?php if ($id_item_memo == '' || $id_item_memo == '0') { echo "selected"; } ?> value> -- Pilih -- </option>
+                  <?php
+                  // item yang sudah tidak aktif tetap muncul kalau masih dipakai memo ini
+                  $sql = mysql_query("select id,item_name from master_memo_item where aktif = 'Y' or id = '$id_item_memo'");
+                  while ($row = mysql_fetch_array($sql)) {
+                    $isSelected = ($row['id'] == $id_item_memo) ? ' selected="selected"' : '';
+                    echo '<option value="'.$row['id'].'"'.$isSelected.'>'.$row['item_name'].'</option>';
+                  } ?>
+                  </select>
+                </div>
+              </div>
             </div>
           </div>
           <div class='col-md-7'>
@@ -1029,71 +1105,32 @@ $qfile = mysql_query("SELECT  a.*, REGEXP_REPLACE(file_name, '^[0-9]+_', '') AS 
               <input type='text' class='form-control' name='inv_buyer' required value='<?php echo $inv_vendor; ?> ' placeholder='Masukkan No Invoice' readonly>
             </div>
             <div class='form-group'>
-              <label>Notes :</label>
-              <textarea id='txtnotes' class='form-control' name='txtnotes' rows='4' cols='20'><?php echo $txtnotes; ?></textarea>
+              <label>Penjelasan Biaya Invoice :</label>
+              <select class='form-control select2' multiple='multiple' style='width: 100%;' name='cboinv' id='cboinv' onchange='get_list_invoice()' required>
+                <?php
+                // sama dengan menu create (invoice buyer yang tidak cancel), ditambah invoice yang sudah ada di memo ini
+                $cri_inv_memo = "";
+                if (count($inv_memo) > 0) {
+                  $cri_inv_memo = " or b.id in (" . implode(",", array_keys($inv_memo)) . ")";
+                }
+                $q_inv = mysql_query("select b.id, b.no_invoice from tbl_book_invoice b
+                  where (b.id_customer = '$cbobuyer' and b.status != 'cancel') $cri_inv_memo
+                  order by b.tgl_book_inv desc");
+                while ($r_inv = mysql_fetch_array($q_inv)) {
+                  $sel_inv = isset($inv_memo[(int) $r_inv['id']]) ? " selected" : "";
+                  echo "<option value='" . $r_inv['id'] . "'$sel_inv>" . htmlspecialchars($r_inv['no_invoice'], ENT_QUOTES) . "</option>";
+                }
+                ?>
+              </select>
             </div>
             <div class='form-group'>
-              <!-- <select class='form-control select2' multiple='multiple' style='width: 100%;' name='cboinv' id='cboinv'>
-              </select> -->
+              <label>Notes :</label>
+              <textarea id='txtnotes' class='form-control' name='txtnotes' rows='4' cols='20'><?php echo $txtnotes; ?></textarea>
             </div>
           </div>
           <div class='col-md-7'>
             <div class='box-body'>
-              <table id="examplememo" class="table table-striped" style="width:100%">
-                <thead>
-                  <tr>
-                    <th>No</th>
-                    <th>No Invoice</th>
-                    <th>No SO</th>
-                    <th>No SJ</th>
-                    <th>PO</th>
-                    <th>Season</th>
-                    <th>Reff No</th>
-                    <th>Style</th>
-                    <th>Total Qty</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <?php
-                  # QUERY TABLE
-                  $query = mysql_query("select b.no_invoice , so_number, shipp_number,buyerno, season,reff_no, concat(ac.styleno,styleno_prod) style ,sum(det.qty) qty  from memo_inv a
-          left join tbl_book_invoice b on a.id_book = b.id
-          left join tbl_invoice_detail det on b.id = det.id_book_invoice
-          left join bppb on det.id_bppb = bppb.id
-          left join so_det sd on bppb.id_so_det = sd.id
-          left join so on sd.id_so = so.id
-          left join masterseason ms on so.id_season = ms.id_season
-          left join act_costing ac on so.id_cost = ac.id	
-          where a.id_h = '$id_h' group by shipp_number, so_number, no_invoice");
-                  $no = 1;
-                  while ($data = mysql_fetch_array($query)) {
-                    if ($data['status'] == "CANCEL") {
-                      $fontcol = "style='color:red;'";
-                    } else {
-                      $fontcol = "";
-                    }
-                    if ($data['stat_lokasi'] == "Done") {
-                      $icon = "<i class='fa fa-check'></i>";
-                    } else {
-                      $icon = "<i class='fa fa-times'></i>";
-                    }
-                    echo "<tr $fontcol>";
-                    echo "
-            <td>$no</td>
-            <td>$data[no_invoice]</td>
-            <td>$data[so_number]</td>
-            <td>$data[shipp_number]</td>
-            <td>$data[buyerno]</td>
-            <td>$data[season]</td>
-            <td>$data[reff_no]</td>
-            <td>$data[style]</td>
-            <td>$data[qty]</td>";
-                    echo "</tr>";
-                    $no++; // menambah nilai nomor urut
-                  }
-                  ?>
-                </tbody>
-              </table>
+              <div id='detail_invoice'></div>
             </div>
           </div>
           <div class='col-md-6'>

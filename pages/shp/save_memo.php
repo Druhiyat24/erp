@@ -208,7 +208,11 @@ if ($mod == 'update_biaya') {
 }
 
 if ($mod == 'update_header') {
-	$id_h = $_GET['id_h'];
+	$id_h = (int) $_GET['id_h'];
+	$cbobuyer       = nb($_POST['cbobuyer']);
+	$id_item     	= nb($_POST['id_item']);
+	// item wajib (sama dengan create): mapping COA memo dibedakan per item, memo tanpa item tidak bisa di-approve
+	if ($id_item == '' || $id_item == '0') { echo "<script>alert('Item wajib dipilih'); history.back();</script>"; exit; }
 	$txtmemodate	= fd($_POST['txtmemodate']);
 	$cbokpd			= nb($_POST['cbokpd']);
 	$cbosupp 		= nb($_POST['cbosupp']);
@@ -225,11 +229,55 @@ if ($mod == 'update_header') {
 	$tgl_kontrabon	= fd($_POST['tgl_kontrabon']);
 
 	$nm_memo = flookup("nm_memo", "memo_h", "id_h='$id_h'");
+	$status_memo = flookup("status", "memo_h", "id_h='$id_h'");
 
-	$sql = "update memo_h set tgl_memo = '$txtmemodate', kepada = '$cbokpd', id_supplier = '$cbosupp', jns_trans = '$jns_trans', jns_pengiriman = '$jns_pengiriman', ditagihkan = '$ditagihkan', curr = '$curr', jatuh_tempo_new = '$txtjth_tempo', dok_pendukung = '$dok_pendukung', notes = '$txtnotes', inv_buyer = '$inv_buyer', profit_center = '$profit_center', tgl_invoice = '$tgl_invoice', tgl_kontrabon = '$tgl_kontrabon' where id_h = '$id_h'";
-	insert_log($sql, $user); {
-		$_SESSION['msg'] = "Data Berhasil Diupdate, Nomor Memo : " . $nm_memo;
+	// buyer dan item ikut diupdate seperti menu create, hanya selama memo masih DRAFT
+	$set_draft = "";
+	if ($status_memo == 'DRAFT') {
+		$set_draft = ", id_item = '$id_item'";
+		if ($cbobuyer != '') { $set_draft .= ", id_buyer = '$cbobuyer'"; }
 	}
+
+	$sql = "update memo_h set tgl_memo = '$txtmemodate', kepada = '$cbokpd', id_supplier = '$cbosupp', jns_trans = '$jns_trans', jns_pengiriman = '$jns_pengiriman', ditagihkan = '$ditagihkan', curr = '$curr', jatuh_tempo_new = '$txtjth_tempo', dok_pendukung = '$dok_pendukung', notes = '$txtnotes', inv_buyer = '$inv_buyer', profit_center = '$profit_center', tgl_invoice = '$tgl_invoice', tgl_kontrabon = '$tgl_kontrabon'$set_draft where id_h = '$id_h'";
+	insert_log($sql, $user);
+
+	// invoice buyer (Penjelasan Biaya Invoice) disamakan dengan pilihan di form edit, seperti menu create,
+	// hanya selama memo masih DRAFT. Kalau form tidak mengirim daftar invoice (rincian invoice belum termuat),
+	// invoice yang sudah ada dibiarkan.
+	$ItemArray = (isset($_POST['id_cek']) && is_array($_POST['id_cek'])) ? $_POST['id_cek'] : array();
+	$NoArr     = (isset($_POST['no_invoice']) && is_array($_POST['no_invoice'])) ? $_POST['no_invoice'] : array();
+	$inv_baru = array();
+	foreach ($ItemArray as $key => $value) {
+		$id_book = (int) $value;
+		if ($id_book > 0) {
+			$inv_baru[$id_book] = isset($NoArr[$key]) ? str_replace("'", "", $NoArr[$key]) : '';
+		}
+	}
+	if ($status_memo == 'DRAFT' && count($inv_baru) > 0) {
+		$inv_lama = array();
+		$q_lama = mysql_query("select id_book from memo_inv where id_h = '$id_h'");
+		while ($r_lama = mysql_fetch_array($q_lama)) {
+			$inv_lama[(int) $r_lama['id_book']] = 1;
+		}
+		// invoice yang dilepas dari memo; stat_memo dikosongkan lagi kalau tidak dipakai memo lain
+		foreach ($inv_lama as $id_book => $x) {
+			if (!isset($inv_baru[$id_book])) {
+				insert_log("delete from memo_inv where id_h = '$id_h' and id_book = '$id_book'", $user);
+				if (flookup("count(*)", "memo_inv", "id_book='$id_book'") == 0) {
+					insert_log("update tbl_book_invoice set stat_memo = null where id = '$id_book'", $user);
+				}
+			}
+		}
+		// invoice yang baru ditambahkan
+		foreach ($inv_baru as $id_book => $no_invoice) {
+			if (!isset($inv_lama[$id_book])) {
+				insert_log("insert into memo_inv (id_h,id_book,no_invoice) values ('$id_h','$id_book','$no_invoice')", $user);
+				insert_log("update tbl_book_invoice set stat_memo = 'Y' where id = '$id_book'", $user);
+			}
+		}
+	}
+
+	$_SESSION['msg'] = "Data Berhasil Diupdate, Nomor Memo : " . $nm_memo;
 	echo "<script>window.location.href='../shp/?mod=memo_edit&id_h=$id_h';</script>";
 }
 
